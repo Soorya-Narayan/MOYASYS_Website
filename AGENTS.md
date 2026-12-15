@@ -15,7 +15,7 @@ Human setup and deployment: `README.md`. Client editing guide: `docs/CLIENT-EDIT
 
 | Stage | Pages | Status |
 |---|---|---|
-| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.0) |
+| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.5) |
 | Stage 2 (INR 32,000) | Up to 8 pages total: About, Services/Solutions, Industries, Projects gallery, Certifications & partners, Downloads (brochure), Contact | Not started |
 
 Not included (paid add-ons; confirm with the user before building): pages beyond 8, product catalog/datasheet library,
@@ -32,6 +32,7 @@ RFQ basket, news/blog, careers, newsletter, CRM, customer portal, parameter sear
 7. **Don't invent client facts** (years, project counts, certifications, addresses). Leave placeholders and tell the user.
 8. **Test before saying done:** `python wp-theme/tools/check_wp.py --url <local site> --user … --password …` and look at the screenshots (desktop + mobile, EN + AR).
 9. Keep URLs stable: `/en/…` and `/ar/…` with the same slug in both languages.
+10. **Contact map is click-to-load / consent-gated.** Never load Google Maps before cookie consent (PDPL/privacy); keep the click-to-load placeholder (auto-loading only when `moyasys_consent === "granted"`) alongside plain Apple Maps and Google Maps links.
 
 ## 3. Layout
 
@@ -44,7 +45,7 @@ wp-theme/
     style.css                   theme header (Version)
     functions.php               loads inc/*, theme supports, image sizes, MOY_VERSION
     header.php footer.php front-page.php page.php 404.php index.php
-    templates/contact.php       "Contact" page template (form)
+    templates/contact.php       "Contact" page template (form, consent-gated map + Apple/Google map links)
     inc/strings.php             interface labels EN/AR  ← edit labels here
     inc/lang.php                /en/ /ar/ rewrite rules, moy_lang(), moy_url(), moy_switch_url(), redirects, page_link filter
     inc/settings.php            Settings → Moyasys (moy_opt()), wp-config constant overrides, test email
@@ -60,7 +61,7 @@ wp-theme/
     inc/default-content.json    initial EN/AR content used by the installer
     assets/css/main.css         all front-end styles (tokens in :root)
     assets/css/admin.css  assets/js/admin.js   admin field UI (side-by-side EN/AR, image picker)
-    assets/js/main.js           slider, menu, reveal, consent + GA4, map, form submit
+    assets/js/main.js           slider, menu, reveal, consent + GA4, click-to-load/consent-gated map, Apple/Google map tracking, live language switch (fetch + DOM swap, word animation, FLIP buttons, scroll anchor, head sync, form state kept, reduced-motion respected), form submit
     assets/fonts/  assets/img/  (art/*.svg = illustrations used when no photo)
   tools/check_wp.py             automated test against a running site
   tools/export_content.py       one-time migration from the prototype (don't re-run)
@@ -108,7 +109,7 @@ Bump `Version` in `style.css` and `MOY_VERSION` in `functions.php`, then `cd wp-
 
 ## 10. Open items from the client
 
-Real phone/WhatsApp/email/address/hours/map (current values are mockup placeholders), logo (+ white version), official Arabic company name, project photos, approval of all copy (Technologies/Markets, industries, highlight cards were written by MEX AI), native Arabic review, SMTP + Turnstile + GA4 accounts in the client's name, hosting.
+The Riyadh office address is now real; still to confirm: phone, WhatsApp, email, working hours, logo (+ white version), official Arabic company name, project photos, approval of all copy (Technologies/Markets, industries, highlight cards were written by MEX AI), native Arabic review, SMTP + Turnstile + GA4 accounts in the client's name, hosting.
 
 ## 11. Definition of done
 

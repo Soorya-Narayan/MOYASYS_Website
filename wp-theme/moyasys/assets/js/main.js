@@ -182,18 +182,25 @@
       reveals.forEach(function (el) { el.classList.add("in"); });
     }
 
-    /* Map: load Google Maps only when asked */
+    /* Map: click-to-load by default; auto-load only after consent is granted */
+    function mountMap(btn, fireTrack) {
+      if (!btn || !btn.parentNode) return;
+      var f = document.createElement("iframe");
+      f.src = "https://www.google.com/maps?q=" + encodeURIComponent(btn.getAttribute("data-map")) + "&output=embed&hl=" + (isAr() ? "ar" : "en");
+      f.title = btn.getAttribute("data-title") || "Map";
+      f.loading = "lazy";
+      f.referrerPolicy = "no-referrer-when-downgrade";
+      f.setAttribute("allowfullscreen", "");
+      btn.replaceWith(f);
+      if (fireTrack) track("map_open");
+    }
     var mapBtn = document.querySelector("[data-map]");
     if (mapBtn) {
-      mapBtn.addEventListener("click", function () {
-        var f = document.createElement("iframe");
-        f.src = "https://www.google.com/maps?q=" + encodeURIComponent(mapBtn.getAttribute("data-map")) + "&output=embed&hl=" + (isAr() ? "ar" : "en");
-        f.title = mapBtn.getAttribute("data-title") || "Map";
-        f.loading = "lazy";
-        f.referrerPolicy = "no-referrer-when-downgrade";
-        mapBtn.replaceWith(f);
-        track("map_open");
-      });
+      if (getConsent() === "granted") {
+        mountMap(mapBtn, false);
+      } else {
+        mapBtn.addEventListener("click", function () { mountMap(mapBtn, true); });
+      }
     }
 
     /* Cookie consent bar */
@@ -204,7 +211,10 @@
         var v = b.getAttribute("data-consent");
         setConsent(v);
         if (bar) bar.classList.remove("show");
-        if (v === "granted") loadGA();
+        if (v === "granted") {
+          loadGA();
+          mountMap(document.querySelector("[data-map]"), false);
+        }
       });
     });
     document.querySelectorAll("[data-open-consent]").forEach(function (b) {
@@ -322,7 +332,7 @@
     ".page-hero .breadcrumb a", ".page-hero .breadcrumb span", ".page-hero h1", ".page-hero p",
     ".section .kicker", ".section h2", ".section h3", ".section h4", ".section p",
     ".stat b", ".stat span", ".checks strong", ".checks span",
-    ".details dt", ".details dd", ".map-link span", ".field label", ".consent label", ".consent summary", ".form-note",
+    ".details dt", ".details dd", ".map-placeholder b", ".map-placeholder small", ".map-link span", ".field label", ".consent label", ".consent summary", ".form-note",
     ".site-footer h3", ".site-footer p", ".site-footer li a", ".site-footer li span"
   ].join(",");
 
@@ -488,6 +498,66 @@
     return 620;
   }
 
+  function captureScrollAnchor() {
+    if (window.scrollY < 40) return { top: true };
+    var header = document.querySelector(".site-header");
+    var headerH = header ? header.getBoundingClientRect().height : 84;
+    var vh = window.innerHeight || 900;
+    // Prefer the first visible main section[id], falling back to any main > section.
+    var idSecs = Array.prototype.slice.call(document.querySelectorAll("main section[id]"));
+    for (var i = 0; i < idSecs.length; i++) {
+      var r = idSecs[i].getBoundingClientRect();
+      if (r.bottom > headerH + 24 && r.top < vh - 20) {
+        return { id: idSecs[i].id, offset: r.top };
+      }
+    }
+    var allSecs = Array.prototype.slice.call(document.querySelectorAll("main > section"));
+    for (var j = 0; j < allSecs.length; j++) {
+      var r2 = allSecs[j].getBoundingClientRect();
+      if (r2.bottom > headerH + 24 && r2.top < vh - 20) {
+        return { index: j, offset: r2.top };
+      }
+    }
+    return { y: window.scrollY };
+  }
+
+  function restoreScrollAnchor(anchor) {
+    if (!anchor) return;
+    if (anchor.top) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    var targetEl = null;
+    if (anchor.id) {
+      targetEl = document.getElementById(anchor.id);
+    } else if (typeof anchor.index === "number") {
+      var secs = document.querySelectorAll("main > section");
+      targetEl = secs[anchor.index] || null;
+    }
+    if (targetEl) {
+      var targetY = Math.max(0, Math.round(window.scrollY + (targetEl.getBoundingClientRect().top - anchor.offset)));
+      window.scrollTo(0, targetY);
+    } else if (typeof anchor.y === "number") {
+      window.scrollTo(0, anchor.y);
+    }
+  }
+
+  function syncHead(parsed) {
+    if (parsed.title) document.title = parsed.title;
+    var headSel = [
+      'meta[name="description"]',
+      'meta[property^="og:"]',
+      'meta[name^="twitter:"]',
+      'link[rel="canonical"]',
+      'link[rel="alternate"][hreflang]',
+      'script[type="application/ld+json"]'
+    ].join(",");
+    document.head.querySelectorAll(headSel).forEach(function (el) { el.remove(); });
+    parsed.head.querySelectorAll(headSel).forEach(function (el) {
+      document.head.appendChild(document.importNode(el, true));
+    });
+  }
+
   function snapshotForm() {
     var form = document.getElementById("inquiry-form");
     if (!form) return null;
@@ -524,11 +594,13 @@
     document.body.appendChild(prog);
     requestAnimationFrame(function () { prog.classList.add("mid"); });
 
-    var savedY = window.scrollY;
+    var scrollAnchor = captureScrollAnchor();
     var savedSlide = currentSlide;
     var savedForm = snapshotForm();
     var beforeFlip = prefersReduced() ? null : snapshotFlipRects();
     var exitSweep = isAr() ? "rtl" : "ltr";
+
+    doc.classList.add("lang-switching");
 
     var cacheKey = href.split("#")[0];
     var htmlPromise = langCache[cacheKey] || fetch(cacheKey, { credentials: "same-origin" })
@@ -559,12 +631,8 @@
 
       doc.setAttribute("lang", newLang);
       doc.setAttribute("dir", newDir);
-      if (parsed.title) document.title = parsed.title;
       document.body.className = parsed.body.className;
-
-      var newCanon = parsed.querySelector('link[rel="canonical"]');
-      var curCanon = document.querySelector('link[rel="canonical"]');
-      if (newCanon && curCanon) curCanon.setAttribute("href", newCanon.getAttribute("href"));
+      syncHead(parsed);
 
       // Pre-select the active slide before inserting so the hero never flickers.
       var newSlides = newMain.querySelectorAll("[data-slider] .slide");
@@ -590,12 +658,21 @@
         history.pushState({ moyLang: newLang }, "", href);
       }
 
-      // Restore exact scroll position without smooth scrolling jump.
-      doc.style.scrollBehavior = "auto";
-      window.scrollTo(0, savedY);
-      doc.style.scrollBehavior = "";
-
+      // Restore scroll anchor immediately, then again after layout settles.
+      restoreScrollAnchor(scrollAnchor);
       initPage({ slide: savedSlide, morphed: true, preserveForm: true, formState: savedForm });
+      restoreScrollAnchor(scrollAnchor);
+
+      track("page_view", {
+        page_title: document.title,
+        page_location: window.location.href,
+        page_path: window.location.pathname + window.location.search
+      });
+
+      requestAnimationFrame(function () {
+        restoreScrollAnchor(scrollAnchor);
+        onScroll();
+      });
 
       if (!prefersReduced()) {
         // 1) FLIP-glide all visible buttons, brand, slider controls & floating buttons L↔R!
@@ -605,8 +682,13 @@
         var inTotal = animateVisibleWords("in", enterSweep);
         unwrapTimer = setTimeout(function () {
           unwrapAllWords();
+          restoreScrollAnchor(scrollAnchor);
+          onScroll();
+          doc.classList.remove("lang-switching");
           unwrapTimer = null;
         }, inTotal + 80);
+      } else {
+        doc.classList.remove("lang-switching");
       }
 
       prog.classList.add("done");
@@ -615,6 +697,7 @@
       }, 360);
       switching = false;
     }).catch(function () {
+      doc.classList.remove("lang-switching");
       window.location.href = href;
     });
   }

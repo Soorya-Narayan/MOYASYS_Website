@@ -58,6 +58,138 @@ async def run(base, user, pw, form):
                 await pg.close()
             await ctx.close()
 
+        # Consent-gated map check (empty localStorage: zero google.com requests before click/consent)
+        for path, want_hl in (("/en/contact/", "hl=en"), ("/ar/contact/", "hl=ar")):
+            ctx = await b.new_context(viewport={"width": 1366, "height": 860})
+            pg = await ctx.new_page()
+            google_reqs = []
+            pg.on("request", lambda r: google_reqs.append(r.url) if "google.com" in r.url else None)
+            await pg.goto(base + path, wait_until="networkidle")
+            if google_reqs:
+                problems.append(f"map: {path} made google.com request(s) before consent: {google_reqs}")
+            if await pg.locator(".map-box iframe").count() != 0:
+                problems.append(f"map: {path} rendered iframe before consent/click")
+            if await pg.locator(".map-placeholder[data-map]").count() != 1:
+                problems.append(f"map: {path} missing .map-placeholder[data-map] button")
+            if await pg.locator(".map-links a[href*='maps.apple.com']").count() != 1:
+                problems.append(f"map: {path} missing Apple Maps link")
+            if await pg.locator(".map-links a[href*='google.com/maps']").count() != 1:
+                problems.append(f"map: {path} missing Google Maps link")
+            # Click placeholder -> iframe loads with matching hl=
+            await pg.click(".map-placeholder[data-map]")
+            await pg.wait_for_selector(".map-box iframe", timeout=4000)
+            src = await pg.get_attribute(".map-box iframe", "src") or ""
+            if "google.com/maps" not in src or "output=embed" not in src or want_hl not in src:
+                problems.append(f"map: {path} clicked iframe src unexpected: {src!r}")
+            await ctx.close()
+
+        # Accepting cookies on Contact page auto-loads the map immediately
+        ctx = await b.new_context(viewport={"width": 1366, "height": 860})
+        pg = await ctx.new_page()
+        google_reqs = []
+        pg.on("request", lambda r: google_reqs.append(r.url) if "google.com" in r.url else None)
+        await pg.goto(base + "/en/contact/", wait_until="networkidle")
+        if google_reqs:
+            problems.append(f"map: /en/contact/ loaded google.com before clicking Accept: {google_reqs}")
+        await pg.click('[data-consent="granted"]')
+        await pg.wait_for_selector(".map-box iframe", timeout=4000)
+        await ctx.close()
+
+        # Live language switch checks: scroll anchor + full <head> sync, both directions, desktop + mobile
+        for name, w, h, mob in (("desktop", 1366, 860, False), ("mobile", 390, 844, True)):
+            ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob)
+            await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
+            pg = await ctx.new_page()
+            pg.on("console", lambda m, name=name: problems.append(f"[{name}] lang-switch console: {m.text}") if m.type == "error" else None)
+            pg.on("pageerror", lambda e, name=name: problems.append(f"[{name}] lang-switch JS error: {e}"))
+            await pg.goto(base + "/en/", wait_until="networkidle")
+            en_head = await pg.evaluate("""() => ({
+                locale: document.querySelector('meta[property="og:locale"]')?.content || '',
+                desc: document.querySelector('meta[name="description"]')?.content || '',
+                canon: document.querySelector('link[rel="canonical"]')?.href || '',
+                hreflangs: Array.from(document.querySelectorAll('link[rel="alternate"][hreflang]')).map(e => e.getAttribute('hreflang')).sort(),
+                ld: document.querySelector('script[type="application/ld+json"]')?.textContent || ''
+            })""")
+            await pg.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 900); document.documentElement.style.scrollBehavior = ''; }")
+            await pg.wait_for_timeout(150)
+            before_en = await pg.evaluate("""() => {
+                const headerH = document.querySelector('.site-header')?.getBoundingClientRect().height || 84;
+                const secs = Array.from(document.querySelectorAll('main section[id]'));
+                const sec = secs.find(s => { const r = s.getBoundingClientRect(); return r.bottom > headerH + 24 && r.top < window.innerHeight - 20; });
+                return sec ? { id: sec.id, top: sec.getBoundingClientRect().top, y: window.scrollY } : null;
+            }""")
+            if not before_en:
+                problems.append(f"[{name}] lang-switch: could not find visible section[id] at scrollY=900 on /en/")
+            else:
+                await pg.click("a.lang-switch")
+                await pg.wait_for_function("() => document.documentElement.lang === 'ar' && document.documentElement.dir === 'rtl'", timeout=6000)
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=6000)
+                await pg.wait_for_timeout(120)
+                after_ar = await pg.evaluate("""(id) => {
+                    const el = document.getElementById(id);
+                    return {
+                        top: el ? el.getBoundingClientRect().top : null,
+                        y: window.scrollY,
+                        overflow: document.documentElement.scrollWidth - window.innerWidth,
+                        locale: document.querySelector('meta[property="og:locale"]')?.content || '',
+                        desc: document.querySelector('meta[name="description"]')?.content || '',
+                        ogUrl: document.querySelector('meta[property="og:url"]')?.content || '',
+                        canon: document.querySelector('link[rel="canonical"]')?.href || '',
+                        hreflangs: Array.from(document.querySelectorAll('link[rel="alternate"][hreflang]')).map(e => e.getAttribute('hreflang')).sort(),
+                        ld: document.querySelector('script[type="application/ld+json"]')?.textContent || ''
+                    };
+                }""", before_en["id"])
+                if after_ar["top"] is None or abs(after_ar["top"] - before_en["top"]) > 40:
+                    problems.append(f"[{name}] lang-switch EN->AR drift on #{before_en['id']}: before top={before_en['top']:.1f}px (y={before_en['y']}), after top={after_ar['top']}px (y={after_ar['y']})")
+                if after_ar["overflow"] > 0:
+                    problems.append(f"[{name}] lang-switch EN->AR horizontal overflow {after_ar['overflow']}px")
+                if after_ar["locale"] != "ar_SA":
+                    problems.append(f"[{name}] lang-switch EN->AR og:locale={after_ar['locale']!r}, expected 'ar_SA'")
+                if not after_ar["desc"] or after_ar["desc"] == en_head["desc"] or not any('\u0600' <= c <= '\u06ff' for c in after_ar["desc"]):
+                    problems.append(f"[{name}] lang-switch EN->AR meta description not updated to Arabic: {after_ar['desc']!r}")
+                if not after_ar["canon"].endswith("/ar/") or not after_ar["ogUrl"].endswith("/ar/"):
+                    problems.append(f"[{name}] lang-switch EN->AR canonical/og:url not updated: {after_ar['canon']!r} / {after_ar['ogUrl']!r}")
+                if after_ar["hreflangs"] != ["ar", "en", "x-default"]:
+                    problems.append(f"[{name}] lang-switch EN->AR hreflangs unexpected: {after_ar['hreflangs']}")
+                if '"inLanguage":"ar"' not in after_ar["ld"].replace(" ", ""):
+                    problems.append(f"[{name}] lang-switch EN->AR JSON-LD inLanguage not updated to 'ar'")
+
+                # Now switch back AR -> EN from the same scrolled position
+                before_ar_top = after_ar["top"]
+                await pg.click("a.lang-switch")
+                await pg.wait_for_function("() => document.documentElement.lang === 'en' && document.documentElement.dir === 'ltr'", timeout=6000)
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=6000)
+                await pg.wait_for_timeout(120)
+                after_en = await pg.evaluate("""(id) => {
+                    const el = document.getElementById(id);
+                    return {
+                        top: el ? el.getBoundingClientRect().top : null,
+                        y: window.scrollY,
+                        overflow: document.documentElement.scrollWidth - window.innerWidth,
+                        locale: document.querySelector('meta[property="og:locale"]')?.content || '',
+                        desc: document.querySelector('meta[name="description"]')?.content || '',
+                        ogUrl: document.querySelector('meta[property="og:url"]')?.content || '',
+                        canon: document.querySelector('link[rel="canonical"]')?.href || '',
+                        hreflangs: Array.from(document.querySelectorAll('link[rel="alternate"][hreflang]')).map(e => e.getAttribute('hreflang')).sort(),
+                        ld: document.querySelector('script[type="application/ld+json"]')?.textContent || ''
+                    };
+                }""", before_en["id"])
+                if after_en["top"] is None or abs(after_en["top"] - before_ar_top) > 40:
+                    problems.append(f"[{name}] lang-switch AR->EN drift on #{before_en['id']}: before top={before_ar_top:.1f}px, after top={after_en['top']}px (y={after_en['y']})")
+                if after_en["overflow"] > 0:
+                    problems.append(f"[{name}] lang-switch AR->EN horizontal overflow {after_en['overflow']}px")
+                if after_en["locale"] != "en_US":
+                    problems.append(f"[{name}] lang-switch AR->EN og:locale={after_en['locale']!r}, expected 'en_US'")
+                if after_en["desc"] != en_head["desc"]:
+                    problems.append(f"[{name}] lang-switch AR->EN meta description did not restore to English: {after_en['desc']!r}")
+                if not after_en["canon"].endswith("/en/") or not after_en["ogUrl"].endswith("/en/"):
+                    problems.append(f"[{name}] lang-switch AR->EN canonical/og:url not updated: {after_en['canon']!r} / {after_en['ogUrl']!r}")
+                if after_en["hreflangs"] != ["ar", "en", "x-default"]:
+                    problems.append(f"[{name}] lang-switch AR->EN hreflangs unexpected: {after_en['hreflangs']}")
+                if '"inLanguage":"en"' not in after_en["ld"].replace(" ", ""):
+                    problems.append(f"[{name}] lang-switch AR->EN JSON-LD inLanguage not updated to 'en'")
+            await ctx.close()
+
         if form:
             ctx = await b.new_context(viewport={"width": 1280, "height": 900})
             await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")

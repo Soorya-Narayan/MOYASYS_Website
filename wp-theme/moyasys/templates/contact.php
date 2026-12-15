@@ -41,7 +41,7 @@ $moy_address = trim( (string) moy_opt( 'address' ) );
 					<dd><?php echo esc_html( moy_opt( 'region' ) ); ?></dd>
 				<?php endif; ?>
 				<dt><?php echo moy_icon( 'phone' ); // phpcs:ignore ?><?php echo esc_html( moy_t( 'lbl_phone' ) ); ?></dt>
-				<dd><a class="ltr" href="tel:<?php echo esc_attr( moy_opt( 'phone_tel' ) ); ?>"><?php echo esc_html( moy_opt( 'phone_display' ) ); ?></a> · <a href="<?php echo esc_url( moy_whatsapp_url() ); ?>" target="_blank" rel="noopener"><?php echo esc_html( moy_t( 'lbl_chat' ) ); ?> ↗</a></dd>
+				<dd><a class="ltr" href="tel:<?php echo esc_attr( moy_opt( 'phone_tel' ) ); ?>"><?php echo esc_html( moy_opt( 'phone_display' ) ); ?></a></dd>
 				<?php if ( moy_opt( 'email' ) ) : ?>
 					<dt><?php echo moy_icon( 'mail' ); // phpcs:ignore ?><?php echo esc_html( moy_t( 'lbl_email' ) ); ?></dt>
 					<dd><a href="mailto:<?php echo esc_attr( moy_opt( 'email' ) ); ?>"><?php echo esc_html( moy_opt( 'email' ) ); ?></a></dd>
@@ -54,16 +54,17 @@ $moy_address = trim( (string) moy_opt( 'address' ) );
 			<?php if ( moy_opt( 'map_query' ) ) : ?>
 			<?php
 			$moy_map_q      = rawurlencode( (string) moy_opt( 'map_query' ) );
-			$moy_embed_url  = 'https://www.google.com/maps?q=' . $moy_map_q . '&output=embed&hl=' . ( moy_is_rtl() ? 'ar' : 'en' );
 			$moy_google_url = 'https://www.google.com/maps/search/?api=1&query=' . $moy_map_q;
 			$moy_apple_url  = 'https://maps.apple.com/?q=' . $moy_map_q;
 			?>
 			<div class="map-box">
-				<iframe src="<?php echo esc_url( $moy_embed_url ); ?>" title="<?php echo esc_attr( moy_t( 'lbl_location' ) ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+				<button type="button" class="map-placeholder" data-map="<?php echo esc_attr( moy_opt( 'map_query' ) ); ?>" data-title="<?php echo esc_attr( moy_t( 'lbl_location' ) ); ?>">
+					<span><?php echo moy_icon( 'pin', 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><b><?php echo esc_html( moy_t( 'map_btn' ) ); ?></b><small><?php echo esc_html( moy_t( 'map_note' ) ); ?></small></span>
+				</button>
 			</div>
 			<div class="map-links">
-				<a class="map-link" href="<?php echo esc_url( $moy_apple_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( moy_t( 'map_open_apple' ) ); ?></span> ↗</a>
-				<a class="map-link" href="<?php echo esc_url( $moy_google_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( moy_t( 'map_open_google' ) ); ?></span> ↗</a>
+				<a class="map-link" href="<?php echo esc_url( $moy_apple_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><?php echo esc_html( moy_t( 'map_open_apple' ) ); ?></span> ↗</a>
+				<a class="map-link" href="<?php echo esc_url( $moy_google_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><span><?php echo esc_html( moy_t( 'map_open_google' ) ); ?></span> ↗</a>
 			</div>
 			<?php endif; ?>
 		</div>
