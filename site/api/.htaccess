@@ -1,0 +1,5 @@
+# Only contact.php may be requested directly
+<FilesMatch "^(config|config\.sample)\.php$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

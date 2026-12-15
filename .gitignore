@@ -1,0 +1,18 @@
+# secrets — created on the server only
+site/api/config.php
+
+# inquiry data and rate-limit files (personal data)
+site/api/storage/*
+!site/api/storage/.htaccess
+!site/api/storage/.gitkeep
+
+# local test output
+tools/screenshots/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
