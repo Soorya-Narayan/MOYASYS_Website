@@ -1,0 +1,20 @@
+/* Moyasys admin: bilingual fields side by side */
+.moy-note{background:#f0f6fc;border-left:3px solid #2271b1;padding:8px 12px;margin:0 0 12px}
+.moy-field{margin:0 0 14px}
+.moy-label{font-weight:600;margin:0 0 5px}
+.moy-bi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.moy-bi-col span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#646970;margin-bottom:3px}
+.moy-bi-col[dir="rtl"] span{text-transform:none;letter-spacing:0;font-size:12px}
+.moy-bi textarea,.moy-bi input[type=text]{width:100%}
+[dir="rtl"] input,[dir="rtl"] textarea{font-family:Tahoma,Arial,sans-serif;font-size:14px}
+.moy-item{border:1px solid #dcdcde;border-radius:4px;padding:0 12px;margin:0 0 10px;background:#fff}
+.moy-item[open]{padding-bottom:4px}
+.moy-item summary{cursor:pointer;font-weight:600;padding:10px 0}
+.moy-image img{display:block;max-width:240px;max-height:140px;margin:0 0 8px;border:1px solid #dcdcde;object-fit:cover}
+.moy-image img[hidden],.moy-image .moy-clear[hidden]{display:none}
+.moy-viewlinks{margin:10px 0 0;font-size:14px}
+.moy-admin .moy-bi{max-width:900px}
+.moy-inq-table th{text-align:left;width:180px;vertical-align:top;padding:6px 10px 6px 0}
+.moy-inq-table td{padding:6px 0}
+.moy-inq-msg{white-space:pre-wrap;background:#f6f7f7;border:1px solid #dcdcde;padding:12px;border-radius:4px;max-width:800px}
+@media (max-width:782px){.moy-bi{grid-template-columns:1fr}}

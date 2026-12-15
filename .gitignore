@@ -1,13 +1,15 @@
-# secrets — created on the server only
-site/api/config.php
+# secrets (server only)
+wp-config.php
+static-prototype/site/api/config.php
 
-# inquiry data and rate-limit files (personal data)
-site/api/storage/*
-!site/api/storage/.htaccess
-!site/api/storage/.gitkeep
+# personal data from the prototype form
+static-prototype/site/api/storage/*
+!static-prototype/site/api/storage/.htaccess
+!static-prototype/site/api/storage/.gitkeep
 
-# local test output
-tools/screenshots/
+# test output
+wp-theme/tools/screenshots/
+static-prototype/tools/screenshots/
 __pycache__/
 *.pyc
 

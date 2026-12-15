@@ -1,0 +1,374 @@
+{
+ "front": {
+  "hero.0.eyebrow.en": "Moyasys Controls",
+  "hero.0.eyebrow.ar": "Moyasys Controls",
+  "hero.0.title.en": "Advanced Industrial Automation & Control Systems",
+  "hero.0.title.ar": "حلول متقدمة للأتمتة الصناعية وأنظمة التحكم",
+  "hero.0.text.en": "Engineering-led automation, instrumentation and monitoring solutions for utilities, industry and infrastructure across Saudi Arabia and the GCC.",
+  "hero.0.text.ar": "حلول هندسية للأتمتة وأجهزة القياس والمراقبة لخدمة المرافق والصناعة والبنية التحتية في المملكة العربية السعودية ودول الخليج.",
+  "hero.0.btn1_label.en": "Talk to an Expert",
+  "hero.0.btn1_label.ar": "تحدّث مع خبير",
+  "hero.0.btn1_link": "contact/?type=expert",
+  "hero.0.btn2_label.en": "Our Solutions",
+  "hero.0.btn2_label.ar": "حلولنا",
+  "hero.0.btn2_link": "#solutions",
+  "hero.1.eyebrow.en": "Monitoring solutions",
+  "hero.1.eyebrow.ar": "حلول المراقبة",
+  "hero.1.title.en": "Water Quality & Environmental Monitoring",
+  "hero.1.title.ar": "مراقبة جودة المياه والبيئة",
+  "hero.1.text.en": "Real-time measurement systems that turn field data into clear, reliable decisions.",
+  "hero.1.text.ar": "أنظمة قياس لحظية تحوّل بيانات الموقع إلى قرارات واضحة وموثوقة.",
+  "hero.1.btn1_label.en": "Talk to an Expert",
+  "hero.1.btn1_label.ar": "تحدّث مع خبير",
+  "hero.1.btn1_link": "contact/?type=expert&area=water",
+  "hero.1.btn2_label.en": "Explore Solutions",
+  "hero.1.btn2_label.ar": "استكشف الحلول",
+  "hero.1.btn2_link": "#solutions",
+  "hero.2.eyebrow.en": "Control & automation",
+  "hero.2.eyebrow.ar": "التحكم والأتمتة",
+  "hero.2.title.en": "PLC, SCADA & Control Panels",
+  "hero.2.title.ar": "أنظمة PLC وSCADA ولوحات التحكم",
+  "hero.2.text.en": "Engineered, built and commissioned around your process and site conditions.",
+  "hero.2.text.ar": "تصميم وتصنيع وتشغيل وفق طبيعة عملياتك وظروف موقعك.",
+  "hero.2.btn1_label.en": "Request a Quote",
+  "hero.2.btn1_label.ar": "اطلب عرض سعر",
+  "hero.2.btn1_link": "contact/?type=quote&area=control",
+  "hero.2.btn2_label.en": "Explore Solutions",
+  "hero.2.btn2_label.ar": "استكشف الحلول",
+  "hero.2.btn2_link": "#solutions",
+  "hero.3.eyebrow.en": "Flow, hydrology & marine",
+  "hero.3.eyebrow.ar": "التدفق والهيدرولوجيا والبيئة البحرية",
+  "hero.3.title.en": "Measurement You Can Rely On",
+  "hero.3.title.ar": "قياسات يمكنك الاعتماد عليها",
+  "hero.3.text.en": "Flow, level and coastal monitoring designed for demanding environments.",
+  "hero.3.text.ar": "أنظمة لمراقبة التدفق والمنسوب والسواحل مصممة للبيئات الصعبة.",
+  "hero.3.btn1_label.en": "Talk to an Expert",
+  "hero.3.btn1_label.ar": "تحدّث مع خبير",
+  "hero.3.btn1_link": "contact/?type=expert&area=flow",
+  "hero.3.btn2_label.en": "Explore Solutions",
+  "hero.3.btn2_label.ar": "استكشف الحلول",
+  "hero.3.btn2_link": "#solutions",
+  "about.kicker.en": "About Moyasys",
+  "about.kicker.ar": "عن Moyasys",
+  "about.title.en": "Engineering Reliable Control for Critical Operations",
+  "about.title.ar": "هندسة تحكم موثوقة للعمليات الحيوية",
+  "about.text.en": "Moyasys Controls is an engineering company specialising in industrial automation, control systems and monitoring solutions. We help utilities, industrial plants and infrastructure operators measure, control and optimise their processes with dependable technology.\n\nFrom the first site survey to commissioning and long-term support, our engineers combine the right instruments, control architecture and data systems for each application.",
+  "about.text.ar": "Moyasys Controls شركة هندسية متخصصة في الأتمتة الصناعية وأنظمة التحكم وحلول المراقبة. نساعد شركات المرافق والمصانع ومشغّلي البنية التحتية على قياس عملياتهم والتحكم بها وتحسينها باستخدام تقنيات موثوقة.\n\nمن المسح الميداني الأول حتى التشغيل والدعم طويل الأمد، يجمع مهندسونا بين الأجهزة المناسبة وبنية التحكم وأنظمة البيانات الملائمة لكل تطبيق.",
+  "stats.0.title.en": "Engineering-led",
+  "stats.0.title.ar": "قيادة هندسية",
+  "stats.0.text.en": "Application engineering from survey to commissioning",
+  "stats.0.text.ar": "هندسة التطبيقات من المسح الميداني حتى التشغيل",
+  "stats.1.title.en": "Saudi Arabia & GCC",
+  "stats.1.title.ar": "السعودية والخليج",
+  "stats.1.text.en": "Regional project delivery and support",
+  "stats.1.text.ar": "تنفيذ المشاريع ودعمها على المستوى الإقليمي",
+  "stats.2.title.en": "Integrated Systems",
+  "stats.2.title.ar": "أنظمة متكاملة",
+  "stats.2.text.en": "Instruments, control panels and SCADA in one solution",
+  "stats.2.text.ar": "أجهزة القياس ولوحات التحكم وSCADA في حل واحد",
+  "stats.3.title.en": "End-to-End",
+  "stats.3.title.ar": "حلول شاملة",
+  "stats.3.text.en": "Design, supply, installation and long-term service",
+  "stats.3.text.ar": "التصميم والتوريد والتركيب والخدمة طويلة الأمد",
+  "sol.kicker.en": "Solutions & Technologies",
+  "sol.kicker.ar": "الحلول والتقنيات",
+  "sol.title.en": "Solutions designed around your process",
+  "sol.title.ar": "حلول مصممة وفق عملياتك",
+  "sol.lead.en": "Each monitoring system combines the right measurement technology, deployment approach and data architecture for the site and objective.",
+  "sol.lead.ar": "يجمع كل نظام مراقبة بين تقنية القياس المناسبة وأسلوب التركيب الملائم وبنية البيانات الصحيحة بحسب الموقع والهدف.",
+  "ind.kicker.en": "Industries",
+  "ind.kicker.ar": "القطاعات",
+  "ind.title.en": "Built for demanding industrial environments",
+  "ind.title.ar": "مصممة للبيئات الصناعية الصعبة",
+  "ind.lead.en": "Application-led systems for utilities, industry, ports and public infrastructure.",
+  "ind.lead.ar": "أنظمة تعتمد على التطبيق لخدمة المرافق والصناعة والموانئ والبنية التحتية العامة.",
+  "why.kicker.en": "Why Moyasys",
+  "why.kicker.ar": "لماذا Moyasys",
+  "why.title.en": "A partner from first survey to long-term support",
+  "why.title.ar": "شريك من المسح الأول حتى الدعم طويل الأمد",
+  "why.text.en": "We select the right technology for each site, engineer it into a complete system and stay with you after handover.",
+  "why.text.ar": "نختار التقنية الأنسب لكل موقع، ونصممها ضمن نظام متكامل، ونبقى معك بعد التسليم.",
+  "why_items.0.title.en": "Independent technology selection",
+  "why_items.0.title.ar": "اختيار مستقل للتقنيات",
+  "why_items.0.text.en": "The best-fit instruments for your application, not a single brand.",
+  "why_items.0.text.ar": "الأجهزة الأنسب لتطبيقك، دون التقيد بعلامة تجارية واحدة.",
+  "why_items.1.title.en": "Application engineering",
+  "why_items.1.title.ar": "هندسة التطبيقات",
+  "why_items.1.text.en": "Systems designed around your process, site and objectives.",
+  "why_items.1.text.ar": "أنظمة مصممة وفق عملياتك وموقعك وأهدافك.",
+  "why_items.2.title.en": "Integrated systems",
+  "why_items.2.title.ar": "أنظمة متكاملة",
+  "why_items.2.text.en": "Field devices, panels, telemetry and software working as one.",
+  "why_items.2.text.ar": "أجهزة ميدانية ولوحات وأنظمة اتصال وبرمجيات تعمل كمنظومة واحدة.",
+  "why_items.3.title.en": "Local support",
+  "why_items.3.title.ar": "دعم محلي",
+  "why_items.3.text.en": "Installation, calibration and service from a responsive regional team.",
+  "why_items.3.text.ar": "تركيب ومعايرة وخدمة من فريق إقليمي سريع الاستجابة.",
+  "why_items.4.title.en": "Long-term partnership",
+  "why_items.4.title.ar": "شراكة طويلة الأمد",
+  "why_items.4.text.en": "Maintenance and upgrades that protect your investment.",
+  "why_items.4.text.ar": "صيانة وتحديثات تحافظ على قيمة استثمارك.",
+  "cta.title.en": "Let’s discuss your project",
+  "cta.title.ar": "لنناقش مشروعك",
+  "cta.text.en": "Tell us about your site and objectives. Our engineers will recommend the right solution.",
+  "cta.text.ar": "أخبرنا عن موقعك وأهدافك، وسيقترح مهندسونا الحل المناسب.",
+  "seo.title.en": "Moyasys Controls | Industrial Automation & Monitoring",
+  "seo.title.ar": "Moyasys Controls | حلول الأتمتة الصناعية وأنظمة المراقبة",
+  "seo.description.en": "Industrial automation, control systems and water, flow, marine and environmental monitoring solutions in Saudi Arabia. Talk to an engineering expert today.",
+  "seo.description.ar": "حلول الأتمتة الصناعية وأنظمة التحكم ومراقبة جودة المياه والتدفق والبيئة البحرية والبيئة في المملكة العربية السعودية. تحدّث مع خبير هندسي اليوم."
+ },
+ "contact": {
+  "hero.title.en": "Contact Us",
+  "hero.title.ar": "اتصل بنا",
+  "hero.sub.en": "Talk to an Engineering Expert or Request a Quote",
+  "hero.sub.ar": "تحدّث مع خبير هندسي أو اطلب عرض سعر",
+  "intro.kicker.en": "Contact",
+  "intro.kicker.ar": "تواصل معنا",
+  "intro.title.en": "Let’s discuss your project",
+  "intro.title.ar": "لنناقش مشروعك",
+  "intro.text.en": "Share your application, location and project stage. Our technical team will help identify the right monitoring or control approach.",
+  "intro.text.ar": "أخبرنا عن تطبيقك وموقعك ومرحلة مشروعك، وسيساعدك فريقنا الفني في تحديد أسلوب المراقبة أو التحكم المناسب.",
+  "form.title.en": "Inquiry Form",
+  "form.title.ar": "نموذج الاستفسار",
+  "form.text.en": "Fill out the form below to speak with an engineering specialist.",
+  "form.text.ar": "املأ النموذج أدناه للتحدث مع مختص هندسي.",
+  "seo.title.en": "Contact Moyasys Controls | Talk to an Engineering Expert",
+  "seo.title.ar": "اتصل بـ Moyasys Controls | تحدّث مع خبير هندسي",
+  "seo.description.en": "Contact Moyasys Controls to discuss your automation or monitoring project, request a quote, or reach our engineers directly on WhatsApp.",
+  "seo.description.ar": "تواصل مع Moyasys Controls لمناقشة مشروع الأتمتة أو المراقبة، أو لطلب عرض سعر، أو للتحدث مع مهندسينا مباشرة عبر واتساب."
+ },
+ "solutions": [
+  {
+   "slug": "water",
+   "order": 0,
+   "art": "water",
+   "title": {
+    "en": "Water Quality Monitoring",
+    "ar": "مراقبة جودة المياه"
+   },
+   "desc": {
+    "en": "Continuous measurement of key water parameters for treatment plants, networks and natural water bodies.",
+    "ar": "قياس مستمر لمؤشرات المياه الرئيسية في محطات المعالجة والشبكات والمسطحات المائية."
+   },
+   "tech": {
+    "en": "Multiparameter sondes · Online analysers · Portable meters · Samplers",
+    "ar": "مجسات متعددة المؤشرات · محللات فورية · أجهزة محمولة · أجهزة أخذ العينات"
+   },
+   "markets": {
+    "en": "Water utilities · Desalination · Wastewater · Environmental agencies",
+    "ar": "مرافق المياه · التحلية · الصرف الصحي · الجهات البيئية"
+   }
+  },
+  {
+   "slug": "flow",
+   "order": 1,
+   "art": "flow",
+   "title": {
+    "en": "Flow & Hydrology",
+    "ar": "التدفق والهيدرولوجيا"
+   },
+   "desc": {
+    "en": "Flow, level and rainfall monitoring for rivers, dams, channels and pipelines.",
+    "ar": "مراقبة التدفق والمنسوب والأمطار للأودية والسدود والقنوات وخطوط الأنابيب."
+   },
+   "tech": {
+    "en": "Electromagnetic & ultrasonic flowmeters · Level sensors · Rain gauges · Telemetry",
+    "ar": "عدادات تدفق كهرومغناطيسية وفوق صوتية · حساسات المنسوب · مقاييس الأمطار · القياس عن بُعد"
+   },
+   "markets": {
+    "en": "Dams & reservoirs · Irrigation · Municipal networks · Stormwater",
+    "ar": "السدود والخزانات · الري · الشبكات البلدية · تصريف الأمطار"
+   }
+  },
+  {
+   "slug": "marine",
+   "order": 2,
+   "art": "marine",
+   "title": {
+    "en": "Marine & Coastal Monitoring",
+    "ar": "المراقبة البحرية والساحلية"
+   },
+   "desc": {
+    "en": "Wave, tide, current and water quality systems for ports and coastal sites.",
+    "ar": "أنظمة لقياس الأمواج والمد والتيارات وجودة المياه في الموانئ والمواقع الساحلية."
+   },
+   "tech": {
+    "en": "Data buoys · Wave & tide gauges · Current profilers · Metocean stations",
+    "ar": "عوامات بيانات · مقاييس الأمواج والمد · مقاييس التيارات · محطات الأرصاد البحرية"
+   },
+   "markets": {
+    "en": "Ports & harbours · Coastal developments · Offshore · Research",
+    "ar": "الموانئ · المشاريع الساحلية · المنشآت البحرية · البحث العلمي"
+   }
+  },
+  {
+   "slug": "industrial",
+   "order": 3,
+   "art": "industrial",
+   "title": {
+    "en": "Industrial Process Solutions",
+    "ar": "حلول العمليات الصناعية"
+   },
+   "desc": {
+    "en": "Instrumentation and analysers that keep industrial processes efficient and compliant.",
+    "ar": "أجهزة قياس ومحللات تحافظ على كفاءة العمليات الصناعية وتوافقها مع المعايير."
+   },
+   "tech": {
+    "en": "Process analysers · Pressure, level & temperature transmitters · Gas detection",
+    "ar": "محللات العمليات · مرسلات الضغط والمنسوب والحرارة · كشف الغازات"
+   },
+   "markets": {
+    "en": "Oil & gas · Petrochemicals · Manufacturing · Power plants",
+    "ar": "النفط والغاز · البتروكيماويات · التصنيع · محطات الطاقة"
+   }
+  },
+  {
+   "slug": "control",
+   "order": 4,
+   "art": "control",
+   "title": {
+    "en": "Control & Automation Systems",
+    "ar": "أنظمة التحكم والأتمتة"
+   },
+   "desc": {
+    "en": "PLC, SCADA, HMI and control panel design, integration and commissioning.",
+    "ar": "تصميم وتكامل وتشغيل أنظمة PLC وSCADA وHMI ولوحات التحكم."
+   },
+   "tech": {
+    "en": "PLC & RTU · SCADA & HMI · MCC & control panels · Industrial networks",
+    "ar": "PLC وRTU · SCADA وHMI · لوحات MCC والتحكم · الشبكات الصناعية"
+   },
+   "markets": {
+    "en": "Pumping stations · Treatment plants · Factories · Infrastructure",
+    "ar": "محطات الضخ · محطات المعالجة · المصانع · البنية التحتية"
+   }
+  },
+  {
+   "slug": "environmental",
+   "order": 5,
+   "art": "environmental",
+   "title": {
+    "en": "Environmental Monitoring",
+    "ar": "المراقبة البيئية"
+   },
+   "desc": {
+    "en": "Air, weather and environmental stations with reliable data logging and telemetry.",
+    "ar": "محطات لرصد الهواء والطقس والبيئة مع تسجيل موثوق للبيانات ونقلها عن بُعد."
+   },
+   "tech": {
+    "en": "Air quality monitors · Weather stations · Noise monitors · Data loggers",
+    "ar": "أجهزة جودة الهواء · محطات الطقس · أجهزة قياس الضوضاء · مسجلات البيانات"
+   },
+   "markets": {
+    "en": "Industrial sites · Smart cities · Construction · Government",
+    "ar": "المواقع الصناعية · المدن الذكية · الإنشاءات · الجهات الحكومية"
+   }
+  }
+ ],
+ "industries": [
+  {
+   "slug": "oilgas",
+   "order": 0,
+   "art": "industrial",
+   "title": {
+    "en": "Oil & Gas",
+    "ar": "النفط والغاز"
+   },
+   "desc": {
+    "en": "Process instrumentation and control for upstream, midstream and downstream sites.",
+    "ar": "أجهزة قياس وتحكم للعمليات في مواقع الاستخراج والنقل والتكرير."
+   }
+  },
+  {
+   "slug": "utilities",
+   "order": 1,
+   "art": "water",
+   "title": {
+    "en": "Water & Wastewater",
+    "ar": "المياه والصرف الصحي"
+   },
+   "desc": {
+    "en": "Monitoring and automation for treatment plants and distribution networks.",
+    "ar": "مراقبة وأتمتة لمحطات المعالجة وشبكات التوزيع."
+   }
+  },
+  {
+   "slug": "power",
+   "order": 2,
+   "art": "control",
+   "title": {
+    "en": "Power & Energy",
+    "ar": "الطاقة"
+   },
+   "desc": {
+    "en": "Control systems and instrumentation for generation and utility assets.",
+    "ar": "أنظمة تحكم وأجهزة قياس لمنشآت التوليد والمرافق."
+   }
+  },
+  {
+   "slug": "ports",
+   "order": 3,
+   "art": "marine",
+   "title": {
+    "en": "Ports & Marine",
+    "ar": "الموانئ والبيئة البحرية"
+   },
+   "desc": {
+    "en": "Coastal, harbour and offshore monitoring systems.",
+    "ar": "أنظمة مراقبة للسواحل والموانئ والمنشآت البحرية."
+   }
+  },
+  {
+   "slug": "environment",
+   "order": 4,
+   "art": "environmental",
+   "title": {
+    "en": "Environment",
+    "ar": "البيئة"
+   },
+   "desc": {
+    "en": "Air, water and weather monitoring for compliance and research.",
+    "ar": "مراقبة الهواء والمياه والطقس للامتثال والبحث العلمي."
+   }
+  },
+  {
+   "slug": "infrastructure",
+   "order": 5,
+   "art": "flow",
+   "title": {
+    "en": "Infrastructure",
+    "ar": "البنية التحتية"
+   },
+   "desc": {
+    "en": "Dams, tunnels, irrigation and smart city projects.",
+    "ar": "مشاريع السدود والأنفاق والري والمدن الذكية."
+   }
+  }
+ ],
+ "settings": {
+  "phone_display": "+91 813 585 9939",
+  "phone_tel": "+918135859939",
+  "whatsapp": "918135859939",
+  "email": "solutions@moyasys.com",
+  "map_query": "Moyasys Controls",
+  "recipient_expert": "solutions@moyasys.com",
+  "recipient_quote": "solutions@moyasys.com",
+  "recipient_general": "solutions@moyasys.com",
+  "recipient_partner": "solutions@moyasys.com",
+  "from_email": "no-reply@moyasys.com",
+  "from_name": "Moyasys Controls Website",
+  "auto_reply": "1",
+  "address.en": "Moyasys Controls Headquarters\nIndustrial Automation Zone, Suite 402",
+  "hours.en": "Sunday – Thursday: 8:30 AM – 6:00 PM",
+  "location.en": "Kingdom of Saudi Arabia",
+  "region.en": "Saudi Arabia & GCC",
+  "footer_about.en": "Industrial automation, control systems and monitoring solutions, engineered around your application.",
+  "wa_text.en": "Hello Moyasys Controls, I would like to discuss a project.",
+  "address.ar": "المقر الرئيسي لـ Moyasys Controls\nمنطقة الأتمتة الصناعية، مكتب 402",
+  "hours.ar": "الأحد – الخميس: 8:30 صباحًا – 6:00 مساءً",
+  "location.ar": "المملكة العربية السعودية",
+  "region.ar": "السعودية ودول الخليج",
+  "footer_about.ar": "حلول الأتمتة الصناعية وأنظمة التحكم والمراقبة، مصممة وفق تطبيقك.",
+  "wa_text.ar": "مرحبًا Moyasys Controls، أود مناقشة مشروع."
+ }
+}

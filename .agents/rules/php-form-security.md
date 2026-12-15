@@ -1,17 +1,16 @@
 ---
 trigger: glob
-globs: site/api/**/*.php, site/.htaccess, deploy/nginx.conf
-description: Security rules for the contact form backend and server config
+globs: wp-theme/moyasys/inc/**/*.php, wp-theme/moyasys/templates/**/*.php
+description: Security rules for the Moyasys theme PHP (form, admin screens, settings)
 ---
 
-# Form backend and server rules
+# PHP and security rules
 
-- Never edit `site/api/lib/PHPMailer/*` (vendored library). Upgrade by replacing the files with a newer official release.
-- Never put real credentials in any file in the repository. Only `config.php` (git-ignored, created on the server) holds them; `config.sample.php` keeps placeholders.
-- Every POST field must be: read through `field()`, length-limited, whitelisted where it is a choice (type, area), and validated server-side even if the browser validates it.
-- Escape all user data with `htmlspecialchars` in HTML emails. Only pass user data to PHPMailer via its setters (`addReplyTo`, `addAddress`); never build raw headers.
-- Keep the order: spam checks → validation → CAPTCHA → save to storage → send email. The inquiry must be saved before any email attempt.
-- Store IPs only as the salted hash; do not log full message bodies to the PHP error log.
-- `api/storage/`, `api/lib/`, `api/config*.php` must stay unreachable over HTTP: keep `site/.htaccess`, `site/api/.htaccess` and `deploy/nginx.conf` consistent.
-- Any new third-party domain (scripts, iframes, fetch) must be added to the Content-Security-Policy in both `site/.htaccess` and `deploy/nginx.conf`.
-- Test with `python tools/check_site.py` (it runs the form end to end in `log` mode) and `php -l site/api/contact.php`.
+- Every admin action: `current_user_can()` + nonce (`check_admin_referer` / `wp_verify_nonce`). Every saved value goes through a sanitiser (`moy_sanitize_field`, `sanitize_text_field`, `sanitize_email`, `wp_kses_post`, `absint`).
+- Every output is escaped at the point of output (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`). Use `// phpcs:ignore` only for static SVG or already-escaped helpers, with a reason.
+- Never store or print secrets in the repository. SMTP and Turnstile secrets come from `wp-config.php` constants (`MOY_SMTP_PASS`, `MOY_TURNSTILE_SECRET`) or Settings.
+- Inquiry form order must stay: origin → honeypot → min time → rate limit → validation → Turnstile → save inquiry → email. The inquiry is saved before any email attempt.
+- Store visitor IPs only as the salted hash; never log message bodies or personal data to the PHP error log.
+- Inquiries are private: post type not public, not in REST. Keep it that way.
+- Use WordPress APIs (`wp_remote_post`, `wp_mail`, `WP_Query`/`get_posts`, `$wpdb->prepare` if ever needed); no raw SQL with user input, no `eval`, no file writes in the theme.
+- Run `php -l` on changed files and `python wp-theme/tools/check_wp.py …` (it tests the form end to end).

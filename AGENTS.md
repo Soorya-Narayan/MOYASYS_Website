@@ -1,168 +1,119 @@
-# AGENTS.md — Moyasys Controls website
+# AGENTS.md — Moyasys Controls website (WordPress theme)
 
-Instructions for AI coding agents (Antigravity, Claude, Gemini, Cursor, etc.) working on this project.
-Read this file fully before making changes. Human-facing setup notes are in `README.md`.
+Instructions for AI coding agents (Antigravity, Claude, Gemini, Cursor…). Read fully before changing anything.
+Human setup and deployment: `README.md`. Client editing guide: `docs/CLIENT-EDITING-GUIDE.md`.
 
-## 1. What this project is
+## 1. Project
 
-- **Client:** Moyasys Controls (MOYASYS), Saudi Arabia: industrial automation, control systems and water / flow / marine / environmental monitoring.
-- **Agency:** MEX AI (sales@mexautomation.in, www.mexautomation.in).
-- **Domain:** https://moyasys.com (canonical host has no `www`; `/lander` was the registrar's parking page and redirects to `/`).
-- **Audience:** engineers, consultants, contractors and procurement teams in Saudi Arabia and the GCC. **Arabic and English are equally important.**
-- **Visual reference:** the client asked for a look similar to https://enverawater.com (clean corporate style: white header, full-height photo hero with dark-to-blue gradient, pill buttons, cards with "Technologies" / "Markets served", circular industry images, navy footer). Match the *style*, never copy their text, images or logo.
+- **Client:** Moyasys Controls (MOYASYS), Saudi Arabia: industrial automation, control systems, water / flow / marine / environmental monitoring.
+- **Agency:** MEX AI (sales@mexautomation.in). **Domain:** https://moyasys.com
+- **Audience:** engineers, consultants, contractors and procurement in Saudi Arabia / GCC. **Arabic and English are equal.**
+- **Visual reference:** client asked for a look like https://enverawater.com. Match the style; never copy their text, images or logo.
+- **Deliverable:** a custom WordPress theme in `wp-theme/moyasys/`. No page builder, **no plugins required** (the theme handles languages, fields, form, SEO).
 
-### Commercial scope (do not exceed without the user's approval)
+### Scope (PO: Essential package, INR 72,000, two stages)
 
-| Phase | Scope | Status |
+| Stage | Pages | Status |
 |---|---|---|
-| **Phase 1** (INR 40,000) | 2 pages, **Home + Contact**, each in English + Arabic; contact form with SMTP + CAPTCHA; SEO basics; GA4 with consent | Built (static HTML, v2 design). Awaiting client content, logo, photos, accounts |
-| **Phase 2** (Essential package, INR 32,000 after credit) | Up to 8 pages total, easy CMS, brochure download, training | Not started |
+| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.0) |
+| Stage 2 (INR 32,000) | Up to 8 pages total: About, Services/Solutions, Industries, Projects gallery, Certifications & partners, Downloads (brochure), Contact | Not started |
 
-Adding a new **page**, a CMS, or features such as the Envera-style parameter search is Phase 2 or a paid add-on. If a request would add one, build it only if the user confirms, and say it changes scope.
+Not included (paid add-ons; confirm with the user before building): pages beyond 8, product catalog/datasheet library,
+RFQ basket, news/blog, careers, newsletter, CRM, customer portal, parameter search tool, copywriting/translation.
 
 ## 2. Golden rules
 
-1. **Never hand-edit generated HTML.** `site/index.html`, `site/en/**`, `site/ar/**`, `site/404.html`, `site/sitemap.xml`, `site/robots.txt` and `site/assets/img/art/*.svg` are **generated** by `tools/build_site.py`. Edit the generator or `tools/content.py`, then rebuild.
-2. **Every text change happens in both languages.** All visible text lives in `tools/content.py` under `T["en"]` and `T["ar"]` with identical keys. Adding a key to one language without the other breaks the build (KeyError), which is intended.
-3. **Never write physical left/right CSS.** Use logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `border-inline-start`, `text-align:start`). Directional icons/arrows must flip in RTL (`html[dir="rtl"] … {transform:scaleX(-1)}`).
-4. **No frameworks, build tools or CDNs.** Plain HTML/CSS/vanilla JS, self-hosted fonts, PHP for the form. No jQuery, Tailwind, React, npm bundlers or Google Fonts links. Third-party scripts allowed: GA4 (after consent), Cloudflare Turnstile, Google Maps embed (on click only).
-5. **Run `python tools/check_site.py` after every change** and fix everything it reports before saying a task is done.
-6. **Never commit or print secrets.** `site/api/config.php` holds SMTP passwords and is git-ignored. Only edit `config.sample.php` with placeholder values.
-7. **Placeholders stay visibly placeholders.** Do not invent facts about the client (years in business, project counts, certifications, client names, office address). Mark unknowns `CONFIRM` in `content.py` and tell the user.
-8. **Keep the site fast and accessible:** WCAG 2.1 AA contrast, keyboard access, alt text / aria-labels, `prefers-reduced-motion` respected, no layout shift, pages < 1 MB.
+1. **Both languages, always.** Every visible text exists in English and Arabic. Editable text = field with `lang => true`; interface labels = `inc/strings.php` (`en` and `ar` arrays with identical keys).
+2. **Never hard-code marketing copy in templates.** Copy lives in fields (editable by the client) or `inc/default-content.json` (initial values). Templates only output.
+3. **CSS logical properties only** (`margin-inline-start`, `inset-inline-end`, `text-align:start`…). Directional icons/gradients need an `html[dir="rtl"]` variant.
+4. **Escape all output** (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`); sanitise all input (see `moy_sanitize_field`). Nonces + capability checks on every admin action.
+5. **No new plugins, frameworks, build steps or CDNs** without the user's approval. Plain PHP, CSS, vanilla JS, self-hosted fonts.
+6. **Never commit secrets.** SMTP/Turnstile secrets go in `wp-config.php` constants on the server (`MOY_SMTP_PASS` etc.).
+7. **Don't invent client facts** (years, project counts, certifications, addresses). Leave placeholders and tell the user.
+8. **Test before saying done:** `python wp-theme/tools/check_wp.py --url <local site> --user … --password …` and look at the screenshots (desktop + mobile, EN + AR).
+9. Keep URLs stable: `/en/…` and `/ar/…` with the same slug in both languages.
 
-## 3. Project layout
+## 3. Layout
 
 ```
-AGENTS.md                 ← you are here
-README.md                 human setup / go-live checklist
-.agents/rules/            focused rules Antigravity loads for CSS and PHP work
-deploy/nginx.conf         Nginx server block (Apache uses site/.htaccess)
-tools/
-  content.py              ALL page text (EN + AR), contact details, keys  ← edit content here
-  build_site.py           HTML generator: head/SEO, header, footer, home(), contact(), 404, sitemap
-  art.py                  SVG placeholder artwork: logo mark, hero scenes, card/industry art
-  check_site.py           automated test: screenshots, console errors, overflow, form E2E
-  screenshots/            output of check_site.py (git-ignored)
-site/                     ← the web root that gets deployed
-  index.html              language redirect (browser language / remembered choice)
-  en/ , ar/               generated pages (index.html, contact/index.html)
-  404.html sitemap.xml robots.txt .htaccess
-  assets/css/style.css    single stylesheet (hand-written, design tokens in :root)
-  assets/js/main.js       single script (hand-written, no dependencies)
-  assets/fonts/           Inter (Latin) + IBM Plex Sans Arabic, woff2, self-hosted
-  assets/img/             favicon.svg, logo.svg, og-image.jpg, apple-touch-icon.png
-  assets/img/art/         generated SVG illustrations
-  assets/img/photos/      real photos go here (see §7)
-  api/contact.php         form handler (PHP 8.1+, PHPMailer)
-  api/config.sample.php   settings template → copy to config.php on the server
-  api/lib/PHPMailer/      vendored PHPMailer 6.9.3 (do not edit)
-  api/storage/            inquiry log + rate-limit data (private, git-ignored contents)
+AGENTS.md  README.md  docs/CLIENT-EDITING-GUIDE.md
+.agents/rules/                  extra rules loaded for CSS and PHP work
+dist/moyasys-theme-X.Y.Z.zip    installable theme (rebuild after changes)
+wp-theme/
+  moyasys/                      ← THE THEME
+    style.css                   theme header (Version)
+    functions.php               loads inc/*, theme supports, image sizes, MOY_VERSION
+    header.php footer.php front-page.php page.php 404.php index.php
+    templates/contact.php       "Contact" page template (form)
+    inc/strings.php             interface labels EN/AR  ← edit labels here
+    inc/lang.php                /en/ /ar/ rewrite rules, moy_lang(), moy_url(), moy_switch_url(), redirects, page_link filter
+    inc/settings.php            Settings → Moyasys (moy_opt()), wp-config constant overrides, test email
+    inc/post-types.php          moy_solution, moy_industry, moy_inquiry; moy_items()
+    inc/fields.php              field schemas (moy_page_schemas, moy_post_schemas), getters, meta boxes, save + sanitise
+    inc/template-tags.php       moy_icon, moy_brand, moy_nav_items, moy_contact_url, moy_link, moy_bg_style, moy_section_head
+    inc/seo.php                 title/description/canonical/hreflang/OG/JSON-LD, /sitemap.xml, robots.txt
+    inc/assets.php              enqueue main.css/main.js, window.SITE, font preload, security headers
+    inc/form.php                REST POST /wp-json/moyasys/v1/inquiry, spam checks, Turnstile, SMTP (phpmailer_init), 24-month purge
+    inc/inquiries-admin.php     Inquiries list/detail, Handled status, CSV export, menu badge
+    inc/setup.php               Appearance → Moyasys setup; moy_install_defaults()
+    inc/cleanup.php             disables blog/comments/emoji/XML-RPC, client dashboard widget
+    inc/default-content.json    initial EN/AR content used by the installer
+    assets/css/main.css         all front-end styles (tokens in :root)
+    assets/css/admin.css  assets/js/admin.js   admin field UI (side-by-side EN/AR, image picker)
+    assets/js/main.js           slider, menu, reveal, consent + GA4, map, form submit
+    assets/fonts/  assets/img/  (art/*.svg = illustrations used when no photo)
+  tools/check_wp.py             automated test against a running site
+  tools/export_content.py       one-time migration from the prototype (don't re-run)
+static-prototype/               approved HTML prototype (design reference only)
 ```
 
-## 4. Everyday workflow
+## 4. How content works
+
+- **Languages:** `inc/lang.php` adds rewrite rules `^(en|ar)/?$` (front page) and `^(en|ar)/(.+?)/?$` (pages). `moy_lang()` returns the current code. `/` redirects by cookie `moy_lang` or browser language; un-prefixed page URLs 301 to `/en/…`. Admin is always English.
+- **Fields:** each post stores one meta array `_moy` with keys like `hero.0.title.en`, `hero.0.title.ar`, `hero.0.image`. Read with `moy_field( 'hero.0.title' )` (current page) or `moy_post_field( $id, 'main.desc' )`. Fallback: requested language → English → neutral. For Solutions/Industries the English title is the WordPress post title; Arabic is `main.title.ar` (read via `moy_post_field( $id, 'title' )`).
+- **Which boxes appear:** `moy_schema_for()` picks `front` (page set as front page), `contact` (template `templates/contact.php`), `page` (any other page: Arabic title + Arabic rich text + SEO), or the post-type schema.
+- **Adding a field:** add it to the schema in `inc/fields.php` (label, type, lang, help), output it in the template, add default EN/AR values to `inc/default-content.json`. Types: `text`, `textarea`, `richtext`, `link`, `image`, `select:key=Label,…`.
+- **Settings:** `moy_opt( 'phone_display' )`, bilingual keys resolve per language (`address`, `hours`, `location`, `region`, `footer_about`, `wa_text`). A constant `MOY_<KEY>` in wp-config overrides the stored value.
+- **Navigation:** `moy_nav_items()` in `inc/template-tags.php` (Stage 1 uses anchors on the Home page). Stage 2: switch items to real pages, keep labels in `inc/strings.php`.
+
+## 5. Stage 2 plan (only when asked)
+
+1. Create pages (About, Solutions, Industries, Projects, Certifications, Downloads) as normal WordPress pages; the generic `page` schema already gives an Arabic title + Arabic content box. For richer layouts add a page template in `templates/` plus a schema chosen in `moy_schema_for()` by template slug.
+2. Projects gallery → new post type `moy_project` (title, Arabic title, client, location, year, industry, gallery images) following the Solutions pattern.
+3. Downloads → brochure/company profile PDFs via the Media Library, bilingual titles; track `brochure_download` with `window.moyasysTrack()`.
+4. Update `moy_nav_items()`, `inc/strings.php` (new labels EN/AR), `inc/default-content.json`, `moy_install_defaults()`, the sitemap picks up pages automatically.
+5. Add a Privacy Policy page (EN/AR) and link it in the footer and the form consent text.
+
+## 6. Design system
+
+Tokens in `:root` of `assets/css/main.css`: `--navy #062848` (header text, footer), `--ink #1e293b` (headings), `--text #334155`, `--blue #0d83bd` (buttons), `--blue-2 #1183bf` (kickers, rules), `--link #046bd2`, `--tint #f0f5fa` (alt sections), `--line #eaf2f6` (borders).
+Fonts: Inter (EN), IBM Plex Sans Arabic (AR), self-hosted. Buttons: `.btn` + `.btn-primary|.btn-light|.btn-outline`, `.btn-sm`, `.btn-square`. Sections: `.section`, `.section-tint`, heading via `moy_section_head()`. Hero overlay gradient 135deg (#000509 → #387fc5), mirrored in RTL. Breakpoints: 980 / 900–1050 / 640 / 480px.
+
+## 7. Form (inc/form.php)
+
+Order: origin check → honeypot `website` → min fill time 3 s (`ts`) → rate limit 5/10 min per hashed IP (transient) → validation → Turnstile (if secret set) → **save `moy_inquiry` first** → email team (Reply-To visitor) → bilingual acknowledgement. JSON response `{ok, ref}` or `{ok:false, code, field}`; error texts are in `assets/js/main.js` (`T` object, EN + AR, keep in sync).
+Adding a field: template input (labels in strings.php) → validate in main.js if required → whitelist/sanitise in `moy_handle_inquiry()` → add to `moy_inquiry_rows()` and the CSV export.
+
+## 8. Testing
 
 ```bash
-# 1. edit tools/content.py, tools/build_site.py, tools/art.py, site/assets/css/style.css or site/assets/js/main.js
-python tools/build_site.py          # regenerate pages (needed after editing anything in tools/)
-python tools/check_site.py          # test everything; screenshots in tools/screenshots/
-# preview manually:
-php -S localhost:8080 -t site       # then open http://localhost:8080/en/ and /ar/
+python wp-theme/tools/check_wp.py --url http://localhost:8090 --user admin --password '…'
 ```
+It checks routing (/, /contact/, /en/, /ar/, sitemap, 404), every page EN/AR on desktop + mobile (console errors, failed requests, overflow, RTL), the form end to end (creates one inquiry named "Automated Check"; delete it afterwards), and editing a Home field in the admin. Screenshots: `wp-theme/tools/screenshots/`.
+Also run `php -l` on changed PHP files and keep `WP_DEBUG_LOG` clean.
 
-- Requirements: Python 3.10+, PHP 8.1+ (with curl, mbstring, openssl), Playwright for checks (`pip install playwright && python -m playwright install chromium`).
-- CSS/JS are not generated: edit them directly. After changing them, bump `VER` in `build_site.py` (cache-busting `?v=`) and rebuild.
-- Look at the screenshots in `tools/screenshots/` (desktop + mobile, EN + AR) to confirm visual changes, especially Arabic.
+## 9. Release
 
-## 5. Page structure (generator functions)
+Bump `Version` in `style.css` and `MOY_VERSION` in `functions.php`, then `cd wp-theme && zip -r ../dist/moyasys-theme-X.Y.Z.zip moyasys -x "*/.DS_Store"`. Upload via Appearance → Themes → Add New → Upload (replace current). Content is stored in the database and survives theme updates.
 
-**Home (`home()` in build_site.py)**, in order:
-1. Hero slider `[data-slider]`: 4 slides from `T[lang]["slides"]`; slide 1 title is the page `<h1>`, others `<h2>`. Auto-advances every 6.5 s, pauses on hover/focus, swipe on touch (direction-aware), dots + arrows.
-2. About `#about`: kicker + H2 / two paragraphs + 4 highlight cards (`stats`).
-3. Solutions `#solutions`: 6 cards (`SOLUTION_KEYS`) each with description, Technologies, Markets served, "Enquire" link → `/xx/contact/?type=expert&area=<key>`.
-4. Industries `#industries`: 6 circles (`INDUSTRY_KEYS` = (industry key, artwork key)).
-5. Why Moyasys: 5 ✓ items (`why`).
-6. CTA band → contact + WhatsApp.
+## 10. Open items from the client
 
-**Contact (`contact()`):** page hero + breadcrumb; details list + click-to-load map; inquiry form.
+Real phone/WhatsApp/email/address/hours/map (current values are mockup placeholders), logo (+ white version), official Arabic company name, project photos, approval of all copy (Technologies/Markets, industries, highlight cards were written by MEX AI), native Arabic review, SMTP + Turnstile + GA4 accounts in the client's name, hosting.
 
-**Shared:** `head()` (meta, canonical, hreflang en/ar/x-default, Open Graph, JSON-LD Organization/WebSite/WebPage/Breadcrumb), `header()`, `footer()` (also outputs back-to-top, floating WhatsApp, cookie consent bar, script tag).
+## 11. Definition of done
 
-Section heading pattern: use `sec_head(kicker, title, lead, id)`, which outputs kicker, `.h2`, blue `.rule`, lead.
-
-## 6. Design system (keep consistent)
-
-Tokens are in `:root` of `style.css`. Use the variables, not new hex values.
-
-| Token | Value | Use |
-|---|---|---|
-| `--navy` | #062848 | header links, footer background, logo |
-| `--ink` | #1e293b | headings |
-| `--text` | #334155 | body text |
-| `--blue` | #0d83bd | primary buttons, ticks |
-| `--blue-2` | #1183bf | kickers, section rules, card sub-headings |
-| `--link` | #046bd2 | links |
-| `--tint` | #f0f5fa | alternate section background (`.section-tint`) |
-| `--line` | #eaf2f6 | card borders, dividers |
-
-- Typography: Inter (EN) / IBM Plex Sans Arabic (AR), headings weight 600 (700 in Arabic), H1 hero up to 76px, `.h2` 28–36px.
-- Buttons: `.btn` + `.btn-primary` (blue), `.btn-light` (white on dark), `.btn-outline`; pill radius by default, `.btn-square` for forms; `.btn-sm` in header.
-- Sections alternate white / `.section-tint`. Padding 100px desktop, 64px mobile. Container max 1240px.
-- Cards: white, 2px `--line` border, radius 10px. Highlight cards: radius 20px + soft shadow.
-- Hero overlay: `linear-gradient(135deg,#000509 45%,#387fc5 100%)` at .72 opacity (mirrored to 225deg in RTL).
-- Breakpoints used: 980px (mobile nav), 900–1050px (grids collapse), 640/560/480px (single column).
-- Animations: `.reveal` fades in on scroll via IntersectionObserver; keep them subtle.
-
-## 7. Images and logo
-
-- Real photos replace illustrations automatically: put files in `site/assets/img/photos/` named
-  `hero-1..4` (1920×900), `contact-hero` (1920×600), `card-<solution key>` (1280×720), `industry-<industry key>` (600×600), as `.webp` or `.jpg` (< 250 KB each), then rebuild. `photo(name)` in build_site.py adds them as `--photo` CSS variables layered over the SVG art.
-- The current logo is a **placeholder gear** (`art.logo_mark`). When the client supplies a logo, add it as SVG in `site/assets/img/`, update `brand()` in build_site.py, `favicon.svg`, `logo.svg`, the JSON-LD logo, and regenerate `og-image.jpg` (1200×630).
-- Never use photos of real people or competitor imagery without the client's rights to them.
-
-## 8. Languages and RTL
-
-- URLs: `/en/…` and `/ar/…`; same structure. The language switch links to the same page in the other language and remembers the choice (`localStorage.moyasys_lang`).
-- `<html lang="ar" dir="rtl">` on Arabic pages; Arabic font sizes are slightly larger (body 17px).
-- Keep these LTR inside Arabic: phone numbers (`class="ltr"`), emails, the brand name "MOYASYS Controls", product codes (PLC, SCADA). Email and phone inputs are `direction:ltr` but right-aligned in RTL.
-- Gradients and directional icons are mirrored for RTL. When adding a component, check the Arabic screenshot.
-- Arabic copy must be Modern Standard Arabic, professional tone, reviewed by a native speaker before launch (flag new Arabic text for review in your summary).
-
-## 9. Contact form (site/api/contact.php)
-
-Flow: browser validation (main.js) → POST `/api/contact.php` (FormData) → origin check → honeypot (`website`) → minimum fill time (`ts`) → rate limit (5 / 10 min per hashed IP) → server validation → Turnstile verify → **save to `storage/inquiries-YYYY-MM.jsonl` first** → email team via SMTP (Reply-To = visitor) → bilingual auto-reply with reference → JSON `{ok:true, ref}`.
-
-- Fields: `type` (expert|quote|general|partner), `name`*, `company`, `email`*, `phone`*, `country`, `area` (solution key|other), `message`*, `consent`*.
-- Adding a field: add it in `contact()` (both languages via content.py), validate in main.js if required, whitelist/sanitise and include in the email table + record in contact.php.
-- Errors return `{ok:false, field, code}`; main.js maps codes to localised messages (`T` object inside main.js; keep EN and AR in sync there too).
-- `transport => 'log'` in config.php writes emails to `storage/mail-log.txt` instead of sending (used by check_site.py).
-- Security: keep strict input whitelists, `htmlspecialchars` on all output in emails, no user input in mail headers except via PHPMailer setters, keep the IP hashed, never expose `storage/`, `lib/`, `config.php` (blocked by .htaccess and nginx.conf; keep both in sync).
-
-## 10. SEO, analytics, privacy
-
-- Each page: unique `<title>` (≤ 60 chars) and meta description (140–160 chars) in **both** languages, from content.py.
-- Keep canonical + hreflang + sitemap entries in sync when pages are added (sitemap is generated in `build()`).
-- GA4 ID and Turnstile site key live in `SITE` in content.py (`G-XXXXXXXXXX` / `XXXX-SITE-KEY` placeholders = disabled). GA4 loads only after the visitor accepts analytics (Consent Mode v2). Events tracked: `generate_lead`, `whatsapp_click`, `phone_click`, `email_click`, `language_switch`, `map_open`. Add new conversion events through `window.moyasysTrack(name, params)`.
-- Saudi PDPL: keep the consent checkbox, privacy explanation, cookie choice (footer "Cookie settings" reopens it), 24-month retention statement. Do not add trackers without consent gating.
-- If you add a third-party domain, update the Content-Security-Policy in **both** `site/.htaccess` and `deploy/nginx.conf`.
-
-## 11. Open items (client must supply / confirm)
-
-- Real phone, WhatsApp, email, office address, map location, working hours (currently from the mockup: +91 813 585 9939, solutions@moyasys.com; hours set to Sun–Thu).
-- Logo, official Arabic company name, project photos.
-- Approval of all copy, especially Technologies / Markets lists, industries, highlight cards (written by MEX AI as a starting point).
-- SMTP account, Turnstile keys, GA4 property (create under the client's own accounts), hosting.
-
-## 12. Likely Phase 2 work (only when the user asks)
-
-- Convert to a **WordPress** custom theme (no page builder) so the client can edit content: map `content.py` keys to ACF fields / options, bilingual via Polylang, keep this design system and the same URLs (`/en/…`, `/ar/…`) to preserve SEO.
-- Extra pages (up to 8 total in Essential): About, Solutions detail, Industries, Projects, Downloads (brochure), plus Privacy Policy.
-- Possible add-ons: parameter search tool like enverawater.com, product catalog, CRM integration.
-
-## 13. Definition of done (every task)
-
-- [ ] Changes made in the generator/content, not in generated HTML; `python tools/build_site.py` run.
-- [ ] English **and** Arabic updated; RTL checked in screenshots.
-- [ ] `python tools/check_site.py` passes (no console errors, 404s, overflow; form test passes).
-- [ ] No secrets, no new external dependencies without approval, CSP updated if a domain was added.
-- [ ] Summary to the user lists what changed, anything assumed, and any text needing client or Arabic review.
+- [ ] EN + AR updated (fields/strings/default content), RTL checked in screenshots
+- [ ] Output escaped, input sanitised, nonces/capabilities on admin actions
+- [ ] `check_wp.py` passes; debug log clean
+- [ ] Version bumped and zip rebuilt if releasing
+- [ ] Summary lists changes, assumptions, and text needing client or Arabic review
