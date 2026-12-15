@@ -52,10 +52,18 @@ $moy_address = trim( (string) moy_opt( 'address' ) );
 				<?php endif; ?>
 			</dl>
 			<?php if ( moy_opt( 'map_query' ) ) : ?>
+			<?php
+			$moy_map_q      = rawurlencode( (string) moy_opt( 'map_query' ) );
+			$moy_embed_url  = 'https://www.google.com/maps?q=' . $moy_map_q . '&output=embed&hl=' . ( moy_is_rtl() ? 'ar' : 'en' );
+			$moy_google_url = 'https://www.google.com/maps/search/?api=1&query=' . $moy_map_q;
+			$moy_apple_url  = 'https://maps.apple.com/?q=' . $moy_map_q;
+			?>
 			<div class="map-box">
-				<button type="button" class="map-placeholder" data-map="<?php echo esc_attr( moy_opt( 'map_query' ) ); ?>" data-title="<?php echo esc_attr( moy_t( 'lbl_location' ) ); ?>">
-					<span><?php echo moy_icon( 'pin', 'pin' ); // phpcs:ignore ?><b><?php echo esc_html( moy_t( 'map_btn' ) ); ?></b><small><?php echo esc_html( moy_t( 'map_note' ) ); ?></small></span>
-				</button>
+				<iframe src="<?php echo esc_url( $moy_embed_url ); ?>" title="<?php echo esc_attr( moy_t( 'lbl_location' ) ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+			</div>
+			<div class="map-links">
+				<a class="map-link" href="<?php echo esc_url( $moy_apple_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( moy_t( 'map_open_apple' ) ); ?></span> ↗</a>
+				<a class="map-link" href="<?php echo esc_url( $moy_google_url ); ?>" target="_blank" rel="noopener"><?php echo moy_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( moy_t( 'map_open_google' ) ); ?></span> ↗</a>
 			</div>
 			<?php endif; ?>
 		</div>

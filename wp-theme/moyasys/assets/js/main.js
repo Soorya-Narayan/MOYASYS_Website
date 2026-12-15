@@ -322,7 +322,7 @@
     ".page-hero .breadcrumb a", ".page-hero .breadcrumb span", ".page-hero h1", ".page-hero p",
     ".section .kicker", ".section h2", ".section h3", ".section h4", ".section p",
     ".stat b", ".stat span", ".checks strong", ".checks span",
-    ".details dt", ".details dd", ".field label", ".consent label", ".consent summary", ".form-note",
+    ".details dt", ".details dd", ".map-link span", ".field label", ".consent label", ".consent summary", ".form-note",
     ".site-footer h3", ".site-footer p", ".site-footer li a", ".site-footer li span"
   ].join(",");
 
@@ -432,6 +432,7 @@
     add("why-btn", document.querySelector(".why-grid .btn"));
     document.querySelectorAll(".cta-band .btn").forEach(function (el, i) { add("cta-btn-" + i, el); });
     document.querySelectorAll("#solutions .card .text-link").forEach(function (el, i) { add("sol-link-" + i, el); });
+    document.querySelectorAll(".map-links .map-link").forEach(function (el, i) { add("map-link-" + i, el); });
     add("form-submit", document.querySelector(".form-actions .btn"));
     add("wa-float", document.querySelector(".wa-float"));
     add("to-top", document.querySelector(".to-top"));
@@ -638,6 +639,7 @@
     if (h.indexOf("wa.me") !== -1) track("whatsapp_click");
     else if (h.indexOf("tel:") === 0) track("phone_click");
     else if (h.indexOf("mailto:") === 0) track("email_click");
+    else if (h.indexOf("maps.apple.com") !== -1 || h.indexOf("google.com/maps") !== -1) track("map_open");
     else if (a.classList.contains("lang-switch")) {
       track("language_switch");
       var targetLang = a.getAttribute("hreflang") || (isAr() ? "en" : "ar");

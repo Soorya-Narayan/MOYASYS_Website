@@ -33,6 +33,8 @@ function moy_strings() {
 			'lbl_region' => 'Region',
 			'map_btn' => 'Show location on Google Maps',
 			'map_note' => 'Loads Google Maps',
+			'map_open_google' => 'Open in Google Maps',
+			'map_open_apple' => 'Open in Apple Maps',
 			'f_type' => 'Inquiry Type',
 			'types' => array(
 				'expert' => 'Talk to an Expert',
@@ -106,6 +108,8 @@ function moy_strings() {
 			'lbl_region' => 'النطاق',
 			'map_btn' => 'عرض الموقع على خرائط Google',
 			'map_note' => 'يتم تحميل خرائط Google',
+			'map_open_google' => 'فتح في خرائط Google',
+			'map_open_apple' => 'فتح في خرائط Apple',
 			'f_type' => 'نوع الاستفسار',
 			'types' => array(
 				'expert' => 'التحدث مع خبير',
