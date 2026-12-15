@@ -85,8 +85,9 @@ html[dir="rtl"] .btn .arrow,html[dir="rtl"] .text-link svg{transform:scaleX(-1)}
 .main-nav a{display:block;padding:10px 14px;font-weight:600;font-size:16.5px;color:var(--navy);text-decoration:none;position:relative}
 .main-nav a:hover,.main-nav a[aria-current="page"]{color:var(--blue-2)}
 .header-tools{display:flex;align-items:center;gap:12px;flex:none}
-.lang-switch{font-weight:600;font-size:14.5px;color:var(--navy);padding:8px 14px;border:1.5px solid var(--line-2);border-radius:50px;text-decoration:none!important}
-.lang-switch:hover{border-color:var(--blue-2);color:var(--blue-2)}
+.lang-switch{font-weight:600;font-size:14.5px;color:var(--navy);padding:8px 14px;border:1.5px solid var(--line-2);border-radius:50px;text-decoration:none!important;transition:border-color .22s ease,color .22s ease,background-color .22s ease,transform .18s ease}
+.lang-switch:hover{border-color:var(--blue-2);color:var(--blue-2);background:var(--tint)}
+.lang-switch:active{transform:scale(.96)}
 html[lang="en"] .lang-switch{font-family:"Plex Arabic",sans-serif;font-size:15px;padding-block:6px}
 .nav-toggle{display:none;background:none;border:0;padding:8px;cursor:pointer;color:var(--navy)}
 .nav-toggle svg{width:28px;height:28px}
@@ -303,6 +304,24 @@ html[dir="rtl"] .wa-float{padding:12px 14px 12px 18px}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
 .reveal.in{opacity:1;transform:none}
 .no-js .reveal{opacity:1;transform:none}
+
+/* ---------- Word-by-word L↔R language morph + FLIP button glide ---------- */
+main,.site-footer{overflow-x:clip}
+.lx-w{display:inline-block;will-change:transform,opacity,filter}
+@keyframes lxOutToR{to{opacity:0;transform:translate3d(14px,0,0) scale(.96);filter:blur(3px)}}
+@keyframes lxOutToL{to{opacity:0;transform:translate3d(-14px,0,0) scale(.96);filter:blur(3px)}}
+@keyframes lxInFromR{from{opacity:0;transform:translate3d(18px,0,0) scale(.96);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes lxInFromL{from{opacity:0;transform:translate3d(-18px,0,0) scale(.96);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.lx-out-ltr{animation:lxOutToR .22s cubic-bezier(.4,0,1,1) var(--lx-d,0ms) both}
+.lx-out-rtl{animation:lxOutToL .22s cubic-bezier(.4,0,1,1) var(--lx-d,0ms) both}
+.lx-in-rtl{animation:lxInFromR .36s cubic-bezier(.22,1,.36,1) var(--lx-d,0ms) both}
+.lx-in-ltr{animation:lxInFromL .36s cubic-bezier(.22,1,.36,1) var(--lx-d,0ms) both}
+.lx-flipping{will-change:transform;z-index:5}
+.lang-switch.is-switching{pointer-events:none;border-color:var(--blue-2);color:var(--blue-2);background:var(--tint)}
+.lang-progress{position:fixed;top:0;inset-inline:0;height:2.5px;z-index:251;pointer-events:none;background:linear-gradient(90deg,var(--navy),var(--blue-2));transform-origin:0 50%;transform:scaleX(.08);opacity:1;transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .26s ease}
+html[dir="rtl"] .lang-progress{background:linear-gradient(270deg,var(--navy),var(--blue-2));transform-origin:100% 50%}
+.lang-progress.mid{transform:scaleX(.65)}
+.lang-progress.done{transform:scaleX(1);opacity:0}
 
 /* ---------- WordPress additions ---------- */
 .brand-img{display:block;height:52px;width:auto;max-width:220px;object-fit:contain}
