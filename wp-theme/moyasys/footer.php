@@ -42,7 +42,7 @@ $moy_email = moy_opt( 'email' );
 		</div>
 	</div>
 	<div class="container footer-bottom">
-		<span>© <?php echo esc_html( wp_date( 'Y' ) ); ?> Moyasys Controls. <?php echo esc_html( moy_t( 'rights' ) ); ?> · <button type="button" data-open-consent><?php echo esc_html( moy_t( 'cookie_settings' ) ); ?></button></span>
+		<span>© <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php echo esc_html( moy_t( 'brand_name' ) ); ?>. <?php echo esc_html( moy_t( 'rights' ) ); ?> · <button type="button" data-open-consent><?php echo esc_html( moy_t( 'cookie_settings' ) ); ?></button></span>
 		<span><?php echo esc_html( moy_t( 'credit' ) ); ?> <a href="https://www.mexautomation.in" rel="noopener" target="_blank">MEX AI</a></span>
 	</div>
 </footer>

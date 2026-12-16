@@ -234,8 +234,8 @@ function moy_send_ack_email( $d ) {
 		. "<p>Dear $n,</p><p>Thank you for contacting Moyasys Controls. We have received your inquiry (reference <b>$ref</b>) and an engineer will contact you within one business day.</p>"
 		. '<p>Kind regards,<br>Moyasys Controls</p><hr style="border:0;border-top:1px solid #eaf2f6;margin:20px 0">'
 		. '<div dir="rtl" style="text-align:right;font-family:Tahoma,Arial,sans-serif">'
-		. "<p>عزيزي/عزيزتي {$n}،</p><p>شكرًا لتواصلك مع Moyasys Controls. تم استلام استفسارك (رقم المرجع <b>$ref</b>) وسيتواصل معك أحد مهندسينا خلال يوم عمل واحد.</p>"
-		. '<p>مع أطيب التحيات،<br>Moyasys Controls</p></div></div>';
+		. "<p>عزيزي/عزيزتي {$n}،</p><p>شكرًا لتواصلك مع شركة موياسيس كونترولز. تم استلام استفسارك (رقم المرجع <b>$ref</b>) وسيتواصل معك أحد مهندسينا خلال يوم عمل واحد.</p>"
+		. '<p>مع أطيب التحيات،<br>شركة موياسيس كونترولز</p></div></div>';
 	$to                      = moy_recipients( $d['type'] );
 	$GLOBALS['moy_alt_body'] = "Thank you for contacting Moyasys Controls. Your reference is {$d['ref']}. An engineer will contact you within one business day.";
 	return wp_mail(

@@ -15,7 +15,7 @@ Human setup and deployment: `README.md`. Client editing guide: `docs/CLIENT-EDIT
 
 | Stage | Pages | Status |
 |---|---|---|
-| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.5) |
+| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.6) |
 | Stage 2 (INR 32,000) | Up to 8 pages total: About, Services/Solutions, Industries, Projects gallery, Certifications & partners, Downloads (brochure), Contact | Not started |
 
 Not included (paid add-ons; confirm with the user before building): pages beyond 8, product catalog/datasheet library,
@@ -109,7 +109,7 @@ Bump `Version` in `style.css` and `MOY_VERSION` in `functions.php`, then `cd wp-
 
 ## 10. Open items from the client
 
-The Riyadh office address is now real; still to confirm: phone, WhatsApp, email, working hours, logo (+ white version), official Arabic company name, project photos, approval of all copy (Technologies/Markets, industries, highlight cards were written by MEX AI), native Arabic review, SMTP + Turnstile + GA4 accounts in the client's name, hosting.
+The Riyadh office address and official Arabic company name (`شركة موياسيس كونترولز`) are now set; still to confirm: phone, WhatsApp, email, working hours, logo (+ white version), project photos, approval of all copy (Technologies/Markets, industries, highlight cards were written by MEX AI), native Arabic review, SMTP + Turnstile + GA4 accounts in the client's name, hosting.
 
 ## 11. Definition of done
 

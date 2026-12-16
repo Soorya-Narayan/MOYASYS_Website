@@ -37,7 +37,7 @@ function moy_logo_mark( $color = '#062848', $accent = '#1183bf' ) {
 
 /** Brand block for header (dark on white) or footer (white on navy). */
 function moy_brand( $footer = false ) {
-	$label = 'Moyasys Controls – ' . moy_t( 'nav_home' );
+	$label = moy_t( 'brand_name' ) . ' – ' . moy_t( 'nav_home' );
 	echo '<a class="brand" href="' . esc_url( moy_url() ) . '" aria-label="' . esc_attr( $label ) . '">';
 	$logo_id = (int) get_theme_mod( 'custom_logo' );
 	$footer_logo = (int) get_theme_mod( 'moy_footer_logo' );

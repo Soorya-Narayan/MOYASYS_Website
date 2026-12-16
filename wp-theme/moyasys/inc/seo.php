@@ -24,9 +24,9 @@ function moy_seo_meta() {
 	$desc  = $id ? moy_post_field( $id, 'seo.description' ) : '';
 	if ( ! $title && $id ) {
 		$name  = 'ar' === moy_lang() ? moy_post_field( $id, 'ar.title', 'ar' ) : '';
-		$title = ( $name ? $name : get_the_title( $id ) ) . ' | Moyasys Controls';
+		$title = ( $name ? $name : get_the_title( $id ) ) . ' | ' . moy_t( 'brand_name' );
 	}
-	return array( $title ? $title : 'Moyasys Controls', $desc );
+	return array( $title ? $title : moy_t( 'brand_name' ), $desc );
 }
 
 add_filter(
@@ -56,7 +56,7 @@ add_action(
 			echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
 			$og = array(
 				'og:type'        => 'website',
-				'og:site_name'   => 'Moyasys Controls',
+				'og:site_name'   => moy_t( 'brand_name' ),
 				'og:title'       => $title,
 				'og:description' => $desc,
 				'og:url'         => $url,
@@ -79,10 +79,11 @@ add_action(
 		$home  = home_url( '/' );
 		$graph = array(
 			array(
-				'@type'        => 'Organization',
-				'@id'          => $home . '#org',
-				'name'         => 'Moyasys Controls',
-				'url'          => $home,
+				'@type'         => 'Organization',
+				'@id'           => $home . '#org',
+				'name'          => moy_t( 'brand_name' ),
+				'alternateName' => 'ar' === $lang ? 'Moyasys Controls' : 'شركة موياسيس كونترولز',
+				'url'           => $home,
 				'logo'         => MOY_URI . '/assets/img/logo.svg',
 				'email'        => moy_opt( 'email' ),
 				'contactPoint' => array(
@@ -97,7 +98,7 @@ add_action(
 				'@type'      => 'WebSite',
 				'@id'        => $home . '#site',
 				'url'        => $home,
-				'name'       => 'Moyasys Controls',
+				'name'       => moy_t( 'brand_name' ),
 				'inLanguage' => array( 'en', 'ar' ),
 				'publisher'  => array( '@id' => $home . '#org' ),
 			),

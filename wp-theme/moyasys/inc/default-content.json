@@ -1,7 +1,7 @@
 {
  "front": {
   "hero.0.eyebrow.en": "Moyasys Controls",
-  "hero.0.eyebrow.ar": "Moyasys Controls",
+  "hero.0.eyebrow.ar": "شركة موياسيس كونترولز",
   "hero.0.title.en": "Advanced Industrial Automation & Control Systems",
   "hero.0.title.ar": "حلول متقدمة للأتمتة الصناعية وأنظمة التحكم",
   "hero.0.text.en": "Engineering-led automation, instrumentation and monitoring solutions for utilities, industry and infrastructure across Saudi Arabia and the GCC.",
@@ -49,11 +49,11 @@
   "hero.3.btn2_label.ar": "استكشف الحلول",
   "hero.3.btn2_link": "#solutions",
   "about.kicker.en": "About Moyasys",
-  "about.kicker.ar": "عن Moyasys",
+  "about.kicker.ar": "عن موياسيس كونترولز",
   "about.title.en": "Engineering Reliable Control for Critical Operations",
   "about.title.ar": "هندسة تحكم موثوقة للعمليات الحيوية",
   "about.text.en": "Moyasys Controls is an engineering company specialising in industrial automation, control systems and monitoring solutions. We help utilities, industrial plants and infrastructure operators measure, control and optimise their processes with dependable technology.\n\nFrom the first site survey to commissioning and long-term support, our engineers combine the right instruments, control architecture and data systems for each application.",
-  "about.text.ar": "Moyasys Controls شركة هندسية متخصصة في الأتمتة الصناعية وأنظمة التحكم وحلول المراقبة. نساعد شركات المرافق والمصانع ومشغّلي البنية التحتية على قياس عملياتهم والتحكم بها وتحسينها باستخدام تقنيات موثوقة.\n\nمن المسح الميداني الأول حتى التشغيل والدعم طويل الأمد، يجمع مهندسونا بين الأجهزة المناسبة وبنية التحكم وأنظمة البيانات الملائمة لكل تطبيق.",
+  "about.text.ar": "شركة موياسيس كونترولز هي شركة هندسية متخصصة في الأتمتة الصناعية وأنظمة التحكم وحلول المراقبة. نساعد شركات المرافق والمصانع ومشغّلي البنية التحتية على قياس عملياتهم والتحكم بها وتحسينها باستخدام تقنيات موثوقة.\n\nمن المسح الميداني الأول حتى التشغيل والدعم طويل الأمد، يجمع مهندسونا بين الأجهزة المناسبة وبنية التحكم وأنظمة البيانات الملائمة لكل تطبيق.",
   "stats.0.title.en": "Engineering-led",
   "stats.0.title.ar": "قيادة هندسية",
   "stats.0.text.en": "Application engineering from survey to commissioning",
@@ -83,7 +83,7 @@
   "ind.lead.en": "Application-led systems for utilities, industry, ports and public infrastructure.",
   "ind.lead.ar": "أنظمة تعتمد على التطبيق لخدمة المرافق والصناعة والموانئ والبنية التحتية العامة.",
   "why.kicker.en": "Why Moyasys",
-  "why.kicker.ar": "لماذا Moyasys",
+  "why.kicker.ar": "لماذا موياسيس كونترولز",
   "why.title.en": "A partner from first survey to long-term support",
   "why.title.ar": "شريك من المسح الأول حتى الدعم طويل الأمد",
   "why.text.en": "We select the right technology for each site, engineer it into a complete system and stay with you after handover.",
@@ -113,7 +113,7 @@
   "cta.text.en": "Tell us about your site and objectives. Our engineers will recommend the right solution.",
   "cta.text.ar": "أخبرنا عن موقعك وأهدافك، وسيقترح مهندسونا الحل المناسب.",
   "seo.title.en": "Moyasys Controls | Industrial Automation & Monitoring",
-  "seo.title.ar": "Moyasys Controls | حلول الأتمتة الصناعية وأنظمة المراقبة",
+  "seo.title.ar": "شركة موياسيس كونترولز | حلول الأتمتة الصناعية وأنظمة المراقبة",
   "seo.description.en": "Industrial automation, control systems and water, flow, marine and environmental monitoring solutions in Saudi Arabia. Talk to an engineering expert today.",
   "seo.description.ar": "حلول الأتمتة الصناعية وأنظمة التحكم ومراقبة جودة المياه والتدفق والبيئة البحرية والبيئة في المملكة العربية السعودية. تحدّث مع خبير هندسي اليوم."
  },
@@ -133,9 +133,9 @@
   "form.text.en": "Fill out the form below to speak with an engineering specialist.",
   "form.text.ar": "املأ النموذج أدناه للتحدث مع مختص هندسي.",
   "seo.title.en": "Contact Moyasys Controls | Talk to an Engineering Expert",
-  "seo.title.ar": "اتصل بـ Moyasys Controls | تحدّث مع خبير هندسي",
+  "seo.title.ar": "اتصل بشركة موياسيس كونترولز | تحدّث مع خبير هندسي",
   "seo.description.en": "Contact Moyasys Controls to discuss your automation or monitoring project, request a quote, or reach our engineers directly on WhatsApp.",
-  "seo.description.ar": "تواصل مع Moyasys Controls لمناقشة مشروع الأتمتة أو المراقبة، أو لطلب عرض سعر، أو للتحدث مع مهندسينا مباشرة عبر واتساب."
+  "seo.description.ar": "تواصل مع شركة موياسيس كونترولز لمناقشة مشروع الأتمتة أو المراقبة، أو لطلب عرض سعر، أو للتحدث مع مهندسينا مباشرة عبر واتساب."
  },
  "solutions": [
   {
@@ -364,11 +364,11 @@
   "region.en": "Saudi Arabia & GCC",
   "footer_about.en": "Industrial automation, control systems and monitoring solutions, engineered around your application.",
   "wa_text.en": "Hello Moyasys Controls, I would like to discuss a project.",
-  "address.ar": "شركة Moyasys Controls\nمبنى 3820، شارع الأمير بندر بن عبدالعزيز\nمكتب رقم 9، الدور الثاني، الرياض 13215",
+  "address.ar": "شركة موياسيس كونترولز\nمبنى 3820، شارع الأمير بندر بن عبدالعزيز\nمكتب رقم 9، الدور الثاني، الرياض 13215",
   "hours.ar": "الأحد – الخميس: 8:00 صباحًا – 6:00 مساءً",
   "location.ar": "المملكة العربية السعودية",
   "region.ar": "السعودية ودول الخليج",
   "footer_about.ar": "حلول الأتمتة الصناعية وأنظمة التحكم والمراقبة، مصممة وفق تطبيقك.",
-  "wa_text.ar": "مرحبًا Moyasys Controls، أود مناقشة مشروع."
+  "wa_text.ar": "مرحبًا شركة موياسيس كونترولز، أود مناقشة مشروع."
  }
 }
