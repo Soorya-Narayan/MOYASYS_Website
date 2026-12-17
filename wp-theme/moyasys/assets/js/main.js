@@ -11,11 +11,17 @@
     try { history.scrollRestoration = "manual"; } catch (e) {}
   }
 
+  var scrollSaveTimer = null;
+  function scrollStorageKey() {
+    return "moy_scroll:" + location.pathname + location.search;
+  }
   function saveScrollToHistory() {
+    var y = Math.round(window.scrollY);
+    try { sessionStorage.setItem(scrollStorageKey(), String(y)); } catch (e) {}
     if (!window.history || !history.replaceState) return;
     try {
       var st = (history.state && typeof history.state === "object") ? Object.assign({}, history.state) : {};
-      st.moyScrollY = Math.round(window.scrollY);
+      st.moyScrollY = y;
       history.replaceState(st, "");
     } catch (e) {}
   }
@@ -27,6 +33,13 @@
     var toTop = document.querySelector(".to-top");
     if (header) header.classList.toggle("scrolled", window.scrollY > 8);
     if (toTop) toTop.classList.toggle("show", window.scrollY > 700);
+    if (!switching && !doc.classList.contains("lang-switching")) {
+      if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+      scrollSaveTimer = setTimeout(function () {
+        scrollSaveTimer = null;
+        if (!switching && !doc.classList.contains("lang-switching")) saveScrollToHistory();
+      }, 150);
+    }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -651,6 +664,65 @@
 
   var switching = false;
   var unwrapTimer = null;
+  var pendingPop = null;
+  var renderedPath = location.pathname;
+  var navSeq = 0;
+
+  function normPath(p) {
+    return (p || "/").replace(/\/+$/, "") || "/";
+  }
+
+  function handlePopTarget(target) {
+    var u;
+    try { u = new URL(target.href, location.href); } catch (e) { window.location.reload(); return; }
+    var path = u.pathname;
+    if (path.indexOf("/en/") === 0 || path.indexOf("/ar/") === 0) {
+      var targetIsAr = path.indexOf("/ar/") === 0;
+      var restoreY = (target.state && typeof target.state.moyScrollY === "number") ? target.state.moyScrollY : null;
+      if (targetIsAr !== isAr()) {
+        var curSlug = normPath(renderedPath).replace(/^\/(en|ar)/, "");
+        var newSlug = normPath(path).replace(/^\/(en|ar)/, "");
+        if (curSlug === newSlug) {
+          morphToLanguage(target.href, false);
+          return;
+        }
+        window.location.reload();
+        return;
+      }
+      if (normPath(renderedPath) === normPath(path)) {
+        // Already showing this page (e.g. only hash or scroll changed).
+        if (typeof restoreY === "number") {
+          doc.classList.add("lang-switching");
+          window.scrollTo(0, restoreY);
+          requestAnimationFrame(function () {
+            window.scrollTo(0, restoreY);
+            onScroll();
+            doc.classList.remove("lang-switching");
+          });
+        }
+        return;
+      }
+      navigateWithSkeleton(target.href, false, restoreY);
+      return;
+    }
+    window.location.reload();
+  }
+
+  function finishNavigation() {
+    switching = false;
+    if (pendingPop) {
+      var next = pendingPop;
+      pendingPop = null;
+      next.href = location.href;
+      next.state = history.state;
+      handlePopTarget(next);
+      return;
+    }
+    // Safety net: if rendered content does not match the current URL, reload cleanly.
+    if (normPath(renderedPath) !== normPath(location.pathname)) {
+      window.location.reload();
+    }
+  }
 
   function morphToLanguage(href, pushHistory) {
     if (switching) return;
@@ -660,6 +732,7 @@
       return;
     }
     switching = true;
+    var mySeq = ++navSeq;
     if (unwrapTimer) { clearTimeout(unwrapTimer); unwrapTimer = null; }
     unwrapAllWords();
 
@@ -707,6 +780,15 @@
 
       var newLang = parsed.documentElement.getAttribute("lang") || (isAr() ? "en" : "ar");
       var newDir = parsed.documentElement.getAttribute("dir") || (newLang === "ar" ? "rtl" : "ltr");
+      var targetUrlObj;
+      try { targetUrlObj = new URL(href, location.href); } catch (e) { targetUrlObj = null; }
+
+      if (pendingPop) {
+        if (prog.parentNode) prog.parentNode.removeChild(prog);
+        doc.classList.remove("lang-switching");
+        finishNavigation();
+        return;
+      }
 
       doc.setAttribute("lang", newLang);
       doc.setAttribute("dir", newDir);
@@ -726,6 +808,7 @@
       curHeader.replaceWith(document.importNode(newHeader, true));
       curMain.replaceWith(document.importNode(newMain, true));
       curFooter.replaceWith(document.importNode(newFooter, true));
+      if (targetUrlObj) renderedPath = targetUrlObj.pathname;
 
       [".to-top", ".wa-float", ".consent-bar"].forEach(function (sel) {
         var curEl = document.querySelector(sel);
@@ -734,7 +817,7 @@
       });
 
       if (pushHistory && window.history && history.pushState) {
-        history.pushState({ moyLang: newLang }, "", href);
+        history.pushState({ moyLang: newLang, moyScrollY: Math.round(window.scrollY) }, "", href);
       }
 
       // Restore scroll anchor immediately, then again after layout settles.
@@ -749,6 +832,7 @@
       });
 
       requestAnimationFrame(function () {
+        if (mySeq !== navSeq) return;
         restoreScrollAnchor(scrollAnchor);
         onScroll();
       });
@@ -760,6 +844,7 @@
         var enterSweep = newDir === "rtl" ? "rtl" : "ltr";
         var inTotal = animateVisibleWords("in", enterSweep);
         unwrapTimer = setTimeout(function () {
+          if (mySeq !== navSeq) return;
           unwrapAllWords();
           restoreScrollAnchor(scrollAnchor);
           onScroll();
@@ -774,9 +859,13 @@
       setTimeout(function () {
         if (prog.parentNode) prog.parentNode.removeChild(prog);
       }, 360);
-      switching = false;
+      finishNavigation();
     }).catch(function () {
       doc.classList.remove("lang-switching");
+      if (pendingPop) {
+        finishNavigation();
+        return;
+      }
       window.location.href = href;
     });
   }
@@ -845,6 +934,7 @@
       return;
     }
     switching = true;
+    var mySeq = ++navSeq;
     if (pushHistory) saveScrollToHistory();
     var u;
     try { u = new URL(href, location.href); } catch (e) { switching = false; window.location.href = href; return; }
@@ -870,18 +960,33 @@
 
     htmlPromise.then(function (rawHtml) {
       if (skTimer) { clearTimeout(skTimer); skTimer = null; }
-      if (!rawHtml) { window.location.href = href; return; }
+      if (pendingPop) {
+        if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+        doc.classList.remove("sk-ready", "lang-switching");
+        finishNavigation();
+        return;
+      }
+      if (!rawHtml) {
+        if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+        window.location.href = href;
+        return;
+      }
       var parsed = new DOMParser().parseFromString(rawHtml, "text/html");
       var newMain = parsed.querySelector("main#main");
       var newHeader = parsed.querySelector("header.site-header");
       var newFooter = parsed.querySelector("footer.site-footer");
-      if (!newMain || !newHeader || !newFooter) { window.location.href = href; return; }
+      if (!newMain || !newHeader || !newFooter) {
+        if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+        window.location.href = href;
+        return;
+      }
 
       document.body.className = parsed.body.className;
       syncHead(parsed);
       document.querySelector("header.site-header").replaceWith(document.importNode(newHeader, true));
       document.querySelector("main#main").replaceWith(document.importNode(newMain, true));
       document.querySelector("footer.site-footer").replaceWith(document.importNode(newFooter, true));
+      renderedPath = u.pathname;
       [".to-top", ".wa-float", ".consent-bar"].forEach(function (sel) {
         var curEl = document.querySelector(sel);
         var newEl = parsed.querySelector(sel);
@@ -908,12 +1013,14 @@
       applyNavScroll();
       onScroll();
       requestAnimationFrame(function () {
+        if (mySeq !== navSeq || pendingPop) return;
         applyNavScroll();
         document.querySelectorAll(".reveal").forEach(function (el) {
           if (el.getBoundingClientRect().top < window.innerHeight * 1.08) el.classList.add("in");
         });
         onScroll();
         requestAnimationFrame(function () {
+          if (mySeq !== navSeq || pendingPop) return;
           applyNavScroll();
           doc.classList.remove("lang-switching");
         });
@@ -932,34 +1039,31 @@
           setTimeout(function () {
             if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
             doc.classList.remove("sk-ready");
-            switching = false;
+            finishNavigation();
           }, 320);
         });
       } else {
-        switching = false;
+        finishNavigation();
       }
     }).catch(function () {
       if (skTimer) { clearTimeout(skTimer); skTimer = null; }
       if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
-      doc.classList.remove("lang-switching");
+      doc.classList.remove("sk-ready", "lang-switching");
+      if (pendingPop) {
+        finishNavigation();
+        return;
+      }
       window.location.href = href;
     });
   }
 
   window.addEventListener("popstate", function (e) {
-    if (switching) return;
-    var path = location.pathname;
-    if (path.indexOf("/en/") === 0 || path.indexOf("/ar/") === 0) {
-      var targetIsAr = path.indexOf("/ar/") === 0;
-      if (targetIsAr !== isAr()) {
-        morphToLanguage(location.href, false);
-        return;
-      }
-      var restoreY = (e.state && typeof e.state.moyScrollY === "number") ? e.state.moyScrollY : null;
-      navigateWithSkeleton(location.href, false, restoreY);
+    var target = { href: location.href, state: e.state || history.state };
+    if (switching) {
+      pendingPop = target;
       return;
     }
-    window.location.reload();
+    handlePopTarget(target);
   });
 
   /* ---------- Global click tracking + language morph & skeleton handoff triggers ---------- */
@@ -996,15 +1100,29 @@
   (function () {
     var navEntry = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
     var navType = navEntry ? navEntry.type : "";
-    if ((navType === "reload" || navType === "back_forward") && history.state && typeof history.state.moyScrollY === "number") {
-      var saved = history.state.moyScrollY;
-      doc.classList.add("lang-switching");
-      window.scrollTo(0, saved);
-      requestAnimationFrame(function () {
+    if (navType === "reload" || navType === "back_forward") {
+      var saved = (history.state && typeof history.state.moyScrollY === "number") ? history.state.moyScrollY : null;
+      if (saved === null) {
+        try {
+          var raw = sessionStorage.getItem(scrollStorageKey());
+          if (raw !== null && raw !== "") saved = parseInt(raw, 10);
+        } catch (e) {}
+      }
+      if (typeof saved === "number" && !isNaN(saved) && saved > 0) {
+        doc.classList.add("lang-switching");
         window.scrollTo(0, saved);
-        onScroll();
-        doc.classList.remove("lang-switching");
-      });
+        requestAnimationFrame(function () {
+          window.scrollTo(0, saved);
+          document.querySelectorAll(".reveal").forEach(function (el) {
+            if (el.getBoundingClientRect().top < window.innerHeight * 1.08) el.classList.add("in");
+          });
+          onScroll();
+          requestAnimationFrame(function () {
+            window.scrollTo(0, saved);
+            doc.classList.remove("lang-switching");
+          });
+        });
+      }
     }
   })();
 })();

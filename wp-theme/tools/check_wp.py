@@ -219,41 +219,104 @@ async def run(base, user, pw, form):
                 pg = await ctx.new_page()
                 pg.on("console", lambda m, lang=lang, name=name: problems.append(f"[{name}/{lang}] nav-scroll console: {m.text}") if m.type == "error" else None)
                 pg.on("pageerror", lambda e, lang=lang, name=name: problems.append(f"[{name}/{lang}] nav-scroll JS error: {e}"))
-                await pg.goto(f"{base}/{lang}/", wait_until="networkidle")
-                await pg.evaluate("() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, 1800); document.documentElement.style.scrollBehavior=''; }")
-                await pg.wait_for_timeout(120)
-                if mob:
-                    await pg.click(".nav-toggle")
-                    await pg.click('#main-nav a[href*="contact"]')
-                    want_type = "expert"
-                else:
-                    await pg.click(".header-tools a.btn")
-                    want_type = "quote"
-                await pg.wait_for_selector("#inquiry-form", timeout=5000)
-                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
-                await pg.wait_for_timeout(80)
-                if await pg.input_value("#f-type") != want_type:
-                    problems.append(f"[{name}/{lang}] nav forward: expected #f-type={want_type!r}, got {await pg.input_value('#f-type')!r}")
-                # Back -> Home restored near 1800px
-                await pg.go_back()
-                await pg.wait_for_selector("[data-slider]", timeout=5000)
-                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
-                await pg.wait_for_timeout(120)
-                back_y = await pg.evaluate("() => window.scrollY")
-                if abs(back_y - 1800) > 50:
-                    problems.append(f"[{name}/{lang}] nav back: expected scrollY within 50px of 1800, got {back_y}")
-                # Forward again -> Contact opens at top with ?type= still preselected
-                await pg.go_forward()
-                await pg.wait_for_selector("#inquiry-form", timeout=5000)
-                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
-                await pg.wait_for_timeout(120)
-                fwd_y = await pg.evaluate("() => window.scrollY")
-                fwd_type = await pg.input_value("#f-type")
-                if fwd_y > 40:
-                    problems.append(f"[{name}/{lang}] nav forward again: expected Contact at top (<=40px), got scrollY={fwd_y}")
-                if fwd_type != want_type:
-                    problems.append(f"[{name}/{lang}] nav forward again: expected #f-type={want_type!r}, got {fwd_type!r}")
+                try:
+                    await pg.goto(f"{base}/{lang}/", wait_until="networkidle")
+                    await pg.evaluate("() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, 1800); document.documentElement.style.scrollBehavior=''; }")
+                    await pg.wait_for_timeout(120)
+                    if mob:
+                        await pg.click(".nav-toggle")
+                        await pg.click('#main-nav a[href*="contact"]')
+                        want_type = "expert"
+                    else:
+                        await pg.click(".header-tools a.btn")
+                        want_type = "quote"
+                    await pg.wait_for_selector("#inquiry-form", timeout=5000)
+                    await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                    await pg.wait_for_timeout(80)
+                    if await pg.input_value("#f-type") != want_type:
+                        problems.append(f"[{name}/{lang}] nav forward: expected #f-type={want_type!r}, got {await pg.input_value('#f-type')!r}")
+                    # Back -> Home restored near 1800px
+                    await pg.go_back()
+                    await pg.wait_for_selector("[data-slider]", timeout=5000)
+                    await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                    await pg.wait_for_timeout(120)
+                    back_y = await pg.evaluate("() => window.scrollY")
+                    if abs(back_y - 1800) > 50:
+                        problems.append(f"[{name}/{lang}] nav back: expected scrollY within 50px of 1800, got {back_y}")
+                    # Forward again -> Contact opens at top with ?type= still preselected
+                    await pg.go_forward()
+                    await pg.wait_for_selector("#inquiry-form", timeout=5000)
+                    await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                    await pg.wait_for_timeout(120)
+                    fwd_y = await pg.evaluate("() => window.scrollY")
+                    fwd_type = await pg.input_value("#f-type")
+                    if fwd_y > 40:
+                        problems.append(f"[{name}/{lang}] nav forward again: expected Contact at top (<=40px), got scrollY={fwd_y}")
+                    if fwd_type != want_type:
+                        problems.append(f"[{name}/{lang}] nav forward again: expected #f-type={want_type!r}, got {fwd_type!r}")
+                except Exception as exc:
+                    problems.append(f"[{name}/{lang}] nav back/forward failed: {exc}")
                 await ctx.close()
+
+        # Fast Back pressed 0ms and 80ms after Contact appears (during active skeleton handoff), EN + AR, desktop + mobile
+        for back_delay_ms in (0, 80):
+            for lang in ("en", "ar"):
+                for name, w, h, mob in (("desktop", 1366, 860, False), ("mobile", 390, 844, True)):
+                    ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob)
+                    await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
+                    pg = await ctx.new_page()
+                    pg.on("console", lambda m, lang=lang, name=name, d=back_delay_ms: problems.append(f"[{name}/{lang}/back-{d}ms] console: {m.text}") if m.type == "error" else None)
+                    pg.on("pageerror", lambda e, lang=lang, name=name, d=back_delay_ms: problems.append(f"[{name}/{lang}/back-{d}ms] JS error: {e}"))
+                    try:
+                        # Delay contact fetch past 150ms so .sk-stage handoff (switching=true) is active when Back fires
+                        async def slow_contact(route):
+                            await asyncio.sleep(0.22)
+                            await route.continue_()
+                        await pg.route("**/contact/**", slow_contact)
+                        await pg.goto(f"{base}/{lang}/", wait_until="networkidle")
+                        await pg.evaluate("() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, 1800); document.documentElement.style.scrollBehavior=''; }")
+                        await pg.wait_for_timeout(100)
+                        if mob:
+                            await pg.click(".nav-toggle")
+                            await pg.click('#main-nav a[href*="contact"]')
+                        else:
+                            await pg.click(".header-tools a.btn")
+                        await pg.wait_for_selector("#inquiry-form", timeout=5000)
+                        if back_delay_ms > 0:
+                            await pg.wait_for_timeout(back_delay_ms)
+                        await pg.go_back()
+                        await pg.wait_for_selector("[data-slider]", timeout=5000)
+                        await pg.wait_for_function("() => !document.querySelector('#inquiry-form') && !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                        await pg.wait_for_timeout(120)
+                        st = await pg.evaluate("() => ({ path: location.pathname, y: window.scrollY, slider: document.querySelectorAll('[data-slider]').length, form: document.querySelectorAll('#inquiry-form').length })")
+                        if st["path"] != f"/{lang}/":
+                            problems.append(f"[{name}/{lang}/back-{back_delay_ms}ms] expected path '/{lang}/', got {st['path']!r}")
+                        if st["slider"] != 1 or st["form"] != 0:
+                            problems.append(f"[{name}/{lang}/back-{back_delay_ms}ms] expected slider=1 & form=0, got {st}")
+                        if abs(st["y"] - 1800) > 50:
+                            problems.append(f"[{name}/{lang}/back-{back_delay_ms}ms] expected scrollY within 50px of 1800, got {st['y']}")
+                    except Exception as exc:
+                        problems.append(f"[{name}/{lang}/back-{back_delay_ms}ms] failed: {exc}")
+                    await ctx.close()
+
+        # Reload scroll restoration: scroll Home to 1500 -> reload -> scrollY within 50px of 1500
+        for lang in ("en", "ar"):
+            ctx = await b.new_context(viewport={"width": 1366, "height": 860})
+            await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
+            pg = await ctx.new_page()
+            try:
+                await pg.goto(f"{base}/{lang}/", wait_until="networkidle")
+                await pg.evaluate("() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, 1500); document.documentElement.style.scrollBehavior=''; }")
+                await pg.wait_for_timeout(220)
+                await pg.reload(wait_until="networkidle")
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                await pg.wait_for_timeout(120)
+                reloaded_y = await pg.evaluate("() => window.scrollY")
+                if abs(reloaded_y - 1500) > 50:
+                    problems.append(f"[{lang}] reload scroll restore: expected within 50px of 1500, got {reloaded_y}")
+            except Exception as exc:
+                problems.append(f"[{lang}] reload scroll restore failed: {exc}")
+            await ctx.close()
 
         if form:
             ctx = await b.new_context(viewport={"width": 1280, "height": 900})

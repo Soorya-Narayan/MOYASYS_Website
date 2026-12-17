@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MOY_VERSION', '1.0.9' );
+define( 'MOY_VERSION', '1.0.10' );
 define( 'MOY_DIR', get_template_directory() );
 define( 'MOY_URI', get_template_directory_uri() );
 
