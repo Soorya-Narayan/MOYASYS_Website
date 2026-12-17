@@ -14,6 +14,8 @@ Stage 1 = Home + Contact. Stage 2 = remaining pages of the Essential package (up
 | `static-prototype/` | The approved HTML prototype (design reference only, not deployed). |
 | `AGENTS.md`, `.agents/rules/` | Instructions for AI coding agents (Antigravity, Claude, Gemini…). |
 
+Licence: proprietary. See LICENSE and THIRD-PARTY-NOTICES.md.
+
 ## Requirements on the hosting
 
 - WordPress 6.4+ (tested on 6.8), PHP 8.0+ (8.2/8.3 recommended), MySQL 8 / MariaDB 10.6+, HTTPS.
