@@ -41,10 +41,10 @@ html[lang="ar"]{--font:"Plex Arabic","Inter",Tahoma,Arial,sans-serif}
 
 /* ---------- Base ---------- */
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overscroll-behavior-y:auto}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 main [id]{scroll-margin-top:var(--header-h)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-body{margin:0;font-family:var(--font);font-size:16px;line-height:1.65;color:var(--text);background:var(--white);-webkit-font-smoothing:antialiased;overscroll-behavior-y:auto}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.65;color:var(--text);background:var(--white);-webkit-font-smoothing:antialiased}
 html[lang="ar"] body{font-size:17px;line-height:1.85}
 img,svg{max-width:100%;display:block}
 a{color:var(--link);text-decoration:none}
@@ -372,10 +372,6 @@ html[dir="rtl"] .sk-b,html[dir="rtl"] .sk-hero .sk-b{animation-name:skSweepRtl}
 @media (max-width:640px){.sk-grid-3{grid-template-columns:1fr}.sk-hero{padding:52px 0}}
 .sk-ready main{animation:skContentIn .32s cubic-bezier(.22,1,.36,1) both}
 @keyframes skContentIn{from{opacity:.15;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-/* ---------- Rubber-band overscroll ---------- */
-main.rb-active,.site-footer.rb-active{will-change:transform}
-main.rb-snap,.site-footer.rb-snap{transition:transform .46s cubic-bezier(.22,1.15,.36,1)}
 
 /* ---------- WordPress additions ---------- */
 .brand-img{display:block;height:52px;width:auto;max-width:220px;object-fit:contain}

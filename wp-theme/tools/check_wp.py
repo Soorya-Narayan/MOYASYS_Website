@@ -190,33 +190,70 @@ async def run(base, user, pw, form):
                     problems.append(f"[{name}] lang-switch AR->EN JSON-LD inLanguage not updated to 'en'")
             await ctx.close()
 
-        # Skeleton handoff + rubber-band overscroll check
+        # Skeleton navigation check: slow network shows .sk-stage (>150ms) and hands off cleanly
         ctx = await b.new_context(viewport={"width": 1366, "height": 860})
         await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
         pg = await ctx.new_page()
-        pg.on("pageerror", lambda e: problems.append(f"ux JS error: {e}"))
+        pg.on("console", lambda m: problems.append(f"skeleton console: {m.text}") if m.type == "error" else None)
+        pg.on("pageerror", lambda e: problems.append(f"skeleton JS error: {e}"))
+        async def delay_contact(route):
+            await asyncio.sleep(0.24)
+            await route.continue_()
+        await pg.route("**/contact/**", delay_contact)
         await pg.goto(base + "/en/", wait_until="networkidle")
-        # Rubber-band past top edge on wheel
-        await pg.mouse.move(600, 400)
-        await pg.mouse.wheel(0, -180)
-        await pg.wait_for_timeout(40)
-        rb_active = await pg.evaluate("() => { const m = document.querySelector('main#main'); return m ? m.style.transform : ''; }")
-        if "translate3d(" not in rb_active or rb_active in ("translate3d(0px, 0px, 0px)", "translate3d(0,0,0)"):
-            problems.append(f"rubber-band: expected elastic translate3d on main#main at top edge, got {rb_active!r}")
-        await pg.wait_for_timeout(700)
-        rb_settled = await pg.evaluate("() => (document.querySelector('main#main')?.style.transform || '')")
-        if rb_settled != "":
-            problems.append(f"rubber-band: transform did not settle cleanly back to empty, got {rb_settled!r}")
-        # Internal navigation skeleton handoff (/en/ -> /en/contact/?type=quote)
-        await pg.click('.header-tools a.btn')
+        await pg.click(".header-tools a.btn")
         await pg.wait_for_selector(".sk-stage", timeout=2000)
         await pg.wait_for_selector("#inquiry-form", timeout=5000)
         await pg.wait_for_function("() => !document.querySelector('.sk-stage')", timeout=4000)
         if await pg.input_value("#f-type") != "quote":
-            problems.append("skeleton handoff: ?type=quote preselect failed after skeleton navigation")
+            problems.append("skeleton handoff: ?type=quote preselect failed after slow skeleton navigation")
         if await pg.locator("button.btn-progress .btn-prog-fill").count() != 1:
             problems.append("submit progress: missing .btn-progress .btn-prog-fill markup")
         await ctx.close()
+
+        # Back/Forward scroll restoration on skeleton navigation (EN + AR, desktop + mobile)
+        for lang in ("en", "ar"):
+            for name, w, h, mob in (("desktop", 1366, 860, False), ("mobile", 390, 844, True)):
+                ctx = await b.new_context(viewport={"width": w, "height": h}, is_mobile=mob)
+                await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
+                pg = await ctx.new_page()
+                pg.on("console", lambda m, lang=lang, name=name: problems.append(f"[{name}/{lang}] nav-scroll console: {m.text}") if m.type == "error" else None)
+                pg.on("pageerror", lambda e, lang=lang, name=name: problems.append(f"[{name}/{lang}] nav-scroll JS error: {e}"))
+                await pg.goto(f"{base}/{lang}/", wait_until="networkidle")
+                await pg.evaluate("() => { document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, 1800); document.documentElement.style.scrollBehavior=''; }")
+                await pg.wait_for_timeout(120)
+                if mob:
+                    await pg.click(".nav-toggle")
+                    await pg.click('#main-nav a[href*="contact"]')
+                    want_type = "expert"
+                else:
+                    await pg.click(".header-tools a.btn")
+                    want_type = "quote"
+                await pg.wait_for_selector("#inquiry-form", timeout=5000)
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                await pg.wait_for_timeout(80)
+                if await pg.input_value("#f-type") != want_type:
+                    problems.append(f"[{name}/{lang}] nav forward: expected #f-type={want_type!r}, got {await pg.input_value('#f-type')!r}")
+                # Back -> Home restored near 1800px
+                await pg.go_back()
+                await pg.wait_for_selector("[data-slider]", timeout=5000)
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                await pg.wait_for_timeout(120)
+                back_y = await pg.evaluate("() => window.scrollY")
+                if abs(back_y - 1800) > 50:
+                    problems.append(f"[{name}/{lang}] nav back: expected scrollY within 50px of 1800, got {back_y}")
+                # Forward again -> Contact opens at top with ?type= still preselected
+                await pg.go_forward()
+                await pg.wait_for_selector("#inquiry-form", timeout=5000)
+                await pg.wait_for_function("() => !document.documentElement.classList.contains('lang-switching')", timeout=4000)
+                await pg.wait_for_timeout(120)
+                fwd_y = await pg.evaluate("() => window.scrollY")
+                fwd_type = await pg.input_value("#f-type")
+                if fwd_y > 40:
+                    problems.append(f"[{name}/{lang}] nav forward again: expected Contact at top (<=40px), got scrollY={fwd_y}")
+                if fwd_type != want_type:
+                    problems.append(f"[{name}/{lang}] nav forward again: expected #f-type={want_type!r}, got {fwd_type!r}")
+                await ctx.close()
 
         if form:
             ctx = await b.new_context(viewport={"width": 1280, "height": 900})
@@ -225,6 +262,8 @@ async def run(base, user, pw, form):
             await pg.goto(base + "/en/contact/?type=quote&area=control")
             if (await pg.input_value("#f-type"), await pg.input_value("#f-area")) != ("quote", "control"):
                 problems.append("form: ?type=/&area= preselect failed")
+            if await pg.get_attribute("button[type=submit]", "aria-live") is not None:
+                problems.append("form: submit button must not have aria-live attribute")
             await pg.click("button[type=submit]")
             if await pg.eval_on_selector_all(".invalid", "e=>e.length") < 5:
                 problems.append("form: empty submit did not flag required fields")
@@ -233,6 +272,13 @@ async def run(base, user, pw, form):
             await pg.fill("#f-phone", "+966 55 123 4567")
             await pg.fill("#f-msg", "Automated end-to-end test of the inquiry form.")
             await pg.check("#f-consent")
+            await pg.evaluate("""() => {
+                window.__moySawPct = false;
+                const btn = document.querySelector('button[type=submit]');
+                const check = () => { if (btn && btn.textContent.includes('%')) window.__moySawPct = true; };
+                check();
+                new MutationObserver(check).observe(btn, { subtree: true, childList: true, characterData: true });
+            }""")
             await pg.wait_for_timeout(3500)
             await pg.click("button[type=submit]")
             try:
@@ -240,6 +286,8 @@ async def run(base, user, pw, form):
                 await pg.wait_for_selector(".form-status.ok", timeout=10000)
             except Exception:
                 problems.append(f"form: submit failed: {await pg.text_content('.form-status')!r}")
+            if await pg.evaluate("() => Boolean(window.__moySawPct)"):
+                problems.append("form: submit button showed '%' during submission")
             await ctx.close()
 
         if user and pw:

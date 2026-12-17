@@ -7,6 +7,20 @@
   function isAr() { return doc.lang === "ar"; }
   function prefersReduced() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
+  if ("scrollRestoration" in history) {
+    try { history.scrollRestoration = "manual"; } catch (e) {}
+  }
+
+  function saveScrollToHistory() {
+    if (!window.history || !history.replaceState) return;
+    try {
+      var st = (history.state && typeof history.state === "object") ? Object.assign({}, history.state) : {};
+      st.moyScrollY = Math.round(window.scrollY);
+      history.replaceState(st, "");
+    } catch (e) {}
+  }
+  window.addEventListener("pagehide", saveScrollToHistory);
+
   /* ---------- Sticky header shadow + Back to top ---------- */
   function onScroll() {
     var header = document.querySelector(".site-header");
@@ -84,8 +98,18 @@
     }
   }
 
+  function cacheKeyFor(href) {
+    if (!href) return "";
+    try {
+      var u = new URL(href, location.href);
+      return u.origin + u.pathname + u.search;
+    } catch (e) {
+      return href.split("#")[0];
+    }
+  }
+
   function prefetchLangUrl(href) {
-    var key = href ? href.split("#")[0] : "";
+    var key = cacheKeyFor(href);
     if (!key || langCache[key]) return;
     langCache[key] = fetch(key, { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -322,12 +346,12 @@
       btn.disabled = true;
       btn.classList.remove("is-done", "is-error");
       btn.classList.add("is-loading");
-      var pct = 14;
-      setProgress(pct, T.sending + " " + pct + "%");
+      var pct = 18;
+      setProgress(pct, T.sending);
       progTimer = setInterval(function () {
-        if (pct < 86) {
-          pct = Math.min(86, pct + Math.max(2, Math.round((88 - pct) * 0.22)));
-          setProgress(pct, T.sending + " " + pct + "%");
+        if (pct < 85) {
+          pct = Math.min(85, pct + Math.max(2, Math.round((86 - pct) * 0.2)));
+          setProgress(pct, T.sending);
         }
       }, 90);
       fetch(form.action, { method: "POST", body: new FormData(form), headers: { "Accept": "application/json" } })
@@ -648,6 +672,7 @@
     document.body.appendChild(prog);
     requestAnimationFrame(function () { prog.classList.add("mid"); });
 
+    if (pushHistory) saveScrollToHistory();
     var scrollAnchor = captureScrollAnchor();
     var savedSlide = currentSlide;
     var savedForm = snapshotForm();
@@ -656,7 +681,7 @@
 
     doc.classList.add("lang-switching");
 
-    var cacheKey = href.split("#")[0];
+    var cacheKey = cacheKeyFor(href);
     var htmlPromise = langCache[cacheKey] || fetch(cacheKey, { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : null; })
       .catch(function () { return null; });
@@ -813,35 +838,38 @@
     '</div></div>';
   }
 
-  function navigateWithSkeleton(href, pushHistory) {
+  function navigateWithSkeleton(href, pushHistory, restoreY) {
     if (switching) return;
     if (prefersReduced() || document.querySelector(".cf-turnstile[data-sitekey]")) {
       window.location.href = href;
       return;
     }
     switching = true;
+    if (pushHistory) saveScrollToHistory();
     var u;
-    try { u = new URL(href, location.href); } catch (e) { window.location.href = href; return; }
+    try { u = new URL(href, location.href); } catch (e) { switching = false; window.location.href = href; return; }
     var isContact = u.pathname.indexOf("/contact") !== -1;
 
-    var stage = document.createElement("div");
-    stage.className = "sk-stage";
-    stage.setAttribute("aria-hidden", "true");
-    stage.innerHTML = buildSkeletonMarkup(isContact);
-    document.body.appendChild(stage);
-    requestAnimationFrame(function () { stage.classList.add("show"); });
+    // Only mount the skeleton if the fetch takes longer than ~150ms (no artificial delay or flash).
+    var stage = null;
+    var skTimer = setTimeout(function () {
+      skTimer = null;
+      stage = document.createElement("div");
+      stage.className = "sk-stage";
+      stage.setAttribute("aria-hidden", "true");
+      stage.innerHTML = buildSkeletonMarkup(isContact);
+      document.body.appendChild(stage);
+      requestAnimationFrame(function () { if (stage) stage.classList.add("show"); });
+    }, 150);
 
-    var fetchUrl = u.pathname + u.search;
-    var cacheKey = u.origin + u.pathname;
-    var htmlPromise = (!u.search && langCache[cacheKey]) ? langCache[cacheKey] : fetch(fetchUrl, { credentials: "same-origin" })
+    var cacheKey = u.origin + u.pathname + u.search;
+    var htmlPromise = langCache[cacheKey] || fetch(cacheKey, { credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : null; })
       .catch(function () { return null; });
-    if (!u.search) langCache[cacheKey] = htmlPromise;
+    langCache[cacheKey] = htmlPromise;
 
-    var minHold = new Promise(function (resolve) { setTimeout(resolve, 240); });
-
-    Promise.all([htmlPromise, minHold]).then(function (results) {
-      var rawHtml = results[0];
+    htmlPromise.then(function (rawHtml) {
+      if (skTimer) { clearTimeout(skTimer); skTimer = null; }
       if (!rawHtml) { window.location.href = href; return; }
       var parsed = new DOMParser().parseFromString(rawHtml, "text/html");
       var newMain = parsed.querySelector("main#main");
@@ -861,17 +889,35 @@
       });
 
       if (pushHistory && window.history && history.pushState) {
-        history.pushState({ moyPage: href }, "", u.pathname + u.search + u.hash);
+        history.pushState({ moyPage: href, moyScrollY: 0 }, "", u.pathname + u.search + u.hash);
       }
 
       doc.classList.add("lang-switching");
-      if (u.hash && document.querySelector(u.hash)) {
-        document.querySelector(u.hash).scrollIntoView({ behavior: "auto" });
-      } else {
-        window.scrollTo(0, 0);
+      var hasRestoreY = typeof restoreY === "number" && !isNaN(restoreY);
+      function applyNavScroll() {
+        if (hasRestoreY) {
+          window.scrollTo(0, restoreY);
+        } else if (u.hash && document.querySelector(u.hash)) {
+          document.querySelector(u.hash).scrollIntoView({ behavior: "auto" });
+        } else {
+          window.scrollTo(0, 0);
+        }
       }
+      applyNavScroll();
       initPage({ morphed: true });
-      doc.classList.remove("lang-switching");
+      applyNavScroll();
+      onScroll();
+      requestAnimationFrame(function () {
+        applyNavScroll();
+        document.querySelectorAll(".reveal").forEach(function (el) {
+          if (el.getBoundingClientRect().top < window.innerHeight * 1.08) el.classList.add("in");
+        });
+        onScroll();
+        requestAnimationFrame(function () {
+          applyNavScroll();
+          doc.classList.remove("lang-switching");
+        });
+      });
 
       track("page_view", {
         page_title: document.title,
@@ -879,192 +925,28 @@
         page_path: window.location.pathname + window.location.search
       });
 
-      doc.classList.add("sk-ready");
-      requestAnimationFrame(function () {
-        stage.classList.add("handoff");
-        setTimeout(function () {
-          if (stage.parentNode) stage.parentNode.removeChild(stage);
-          doc.classList.remove("sk-ready");
-          switching = false;
-        }, 320);
-      });
+      if (stage) {
+        doc.classList.add("sk-ready");
+        requestAnimationFrame(function () {
+          stage.classList.add("handoff");
+          setTimeout(function () {
+            if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+            doc.classList.remove("sk-ready");
+            switching = false;
+          }, 320);
+        });
+      } else {
+        switching = false;
+      }
     }).catch(function () {
+      if (skTimer) { clearTimeout(skTimer); skTimer = null; }
+      if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+      doc.classList.remove("lang-switching");
       window.location.href = href;
     });
   }
 
-  /* ---------- Universal rubber-band overscroll past top/bottom edges ---------- */
-  function initRubberBand() {
-    var pull = 0, vel = 0, pendingDelta = 0, rafId = 0, touchY = null, touching = false;
-    var nativeBounceUntil = 0, lastMidScrollAt = 0, lastInputAt = 0;
-    var MAX_PULL = 68;
-
-    function targets() {
-      var list = [];
-      var m = document.querySelector("main#main");
-      var f = document.querySelector("footer.site-footer");
-      if (m) list.push(m);
-      if (f) list.push(f);
-      return list;
-    }
-
-    function maxScrollY() {
-      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    }
-
-    function damp(raw) {
-      var a = Math.abs(raw);
-      return (1 - 1 / (a / MAX_PULL + 1)) * MAX_PULL * (raw < 0 ? -1 : 1);
-    }
-
-    function clearTransform() {
-      pull = 0; vel = 0; pendingDelta = 0;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-      targets().forEach(function (el) {
-        el.classList.remove("rb-active", "rb-snap");
-        el.style.transform = "";
-      });
-    }
-
-    function applyTransform(px) {
-      targets().forEach(function (el) {
-        el.classList.remove("rb-snap");
-        el.classList.add("rb-active");
-        el.style.transform = "translate3d(0," + px.toFixed(1) + "px,0)";
-      });
-    }
-
-    function step() {
-      rafId = 0;
-      var y = window.scrollY;
-      var max = maxScrollY();
-      // If the browser is natively rubber-banding (macOS Safari / iOS / macOS trackpad), yield immediately.
-      if (y < -0.5 || y > max + 0.5) {
-        nativeBounceUntil = Date.now() + 900;
-        clearTransform();
-        return;
-      }
-      if (Date.now() < nativeBounceUntil) {
-        clearTransform();
-        return;
-      }
-
-      if (pendingDelta !== 0) {
-        var next = pull + pendingDelta;
-        pendingDelta = 0;
-        if ((pull > 0 && next <= 0) || (pull < 0 && next >= 0)) {
-          clearTransform();
-          return;
-        }
-        pull = Math.max(-MAX_PULL * 4, Math.min(MAX_PULL * 4, next));
-        vel = 0;
-        applyTransform(damp(pull));
-        rafId = requestAnimationFrame(step);
-        return;
-      }
-
-      // While finger is held down in touch overscroll, hold current damped stretch.
-      if (touching) {
-        if (Math.abs(pull) > 0.2) applyTransform(damp(pull));
-        return;
-      }
-
-      // Immediately begin smooth critically-damped spring return once input pauses (~32ms).
-      if (Date.now() - lastInputAt < 32) {
-        rafId = requestAnimationFrame(step);
-        return;
-      }
-
-      var force = -pull * 0.22;
-      vel = (vel + force) * 0.68;
-      pull += vel;
-      var disp = damp(pull);
-      if (Math.abs(disp) < 0.4 && Math.abs(vel) < 0.4) {
-        clearTransform();
-        return;
-      }
-      applyTransform(disp);
-      rafId = requestAnimationFrame(step);
-    }
-
-    function schedule() {
-      if (!rafId) rafId = requestAnimationFrame(step);
-    }
-
-    // Track native overscroll and mid-page scrolling so trailing inertia never triggers a late bounce.
-    window.addEventListener("scroll", function () {
-      var y = window.scrollY;
-      var max = maxScrollY();
-      if (y < -0.5 || y > max + 0.5) {
-        nativeBounceUntil = Date.now() + 900;
-        if (pull !== 0 || pendingDelta !== 0) clearTransform();
-      } else if (y > 2 && y < max - 2) {
-        lastMidScrollAt = Date.now();
-        if (pull !== 0 || pendingDelta !== 0) clearTransform();
-      }
-    }, { passive: true });
-
-    window.addEventListener("wheel", function (e) {
-      if (switching || prefersReduced() || !e.deltaY) return;
-      if (e.target && e.target.closest && e.target.closest("textarea")) return;
-      var now = Date.now();
-      if (now < nativeBounceUntil) return;
-      var y = window.scrollY;
-      var max = maxScrollY();
-      if (y < -0.5 || y > max + 0.5) {
-        nativeBounceUntil = now + 900;
-        clearTransform();
-        return;
-      }
-      var atTop = y <= 0 && e.deltaY < 0;
-      var atBottom = y >= max - 1 && e.deltaY > 0;
-      if (!atTop && !atBottom && pull === 0) return;
-      // Ignore small trailing momentum ticks right after arriving from mid-page scroll.
-      if (pull === 0 && (now - lastMidScrollAt) < 180 && Math.abs(e.deltaY) < 24) return;
-      pendingDelta += -e.deltaY * 0.45;
-      lastInputAt = now;
-      schedule();
-    }, { passive: true });
-
-    window.addEventListener("touchstart", function (e) {
-      if (e.touches.length === 1) { touchY = e.touches[0].clientY; touching = true; }
-    }, { passive: true });
-
-    window.addEventListener("touchmove", function (e) {
-      if (switching || prefersReduced() || touchY === null || e.touches.length !== 1) return;
-      if (e.target && e.target.closest && e.target.closest("textarea")) return;
-      var curY = e.touches[0].clientY;
-      var dy = curY - touchY;
-      touchY = curY;
-      var now = Date.now();
-      if (now < nativeBounceUntil) return;
-      var y = window.scrollY;
-      var max = maxScrollY();
-      if (y < -0.5 || y > max + 0.5) {
-        nativeBounceUntil = now + 900;
-        clearTransform();
-        return;
-      }
-      if ((y <= 0 && dy > 0) || (y >= max - 1 && dy < 0) || pull !== 0) {
-        pendingDelta += dy * 0.6;
-        lastInputAt = now;
-        schedule();
-      }
-    }, { passive: true });
-
-    function endTouch() {
-      touchY = null;
-      touching = false;
-      if (pull !== 0 || pendingDelta !== 0) {
-        lastInputAt = 0;
-        schedule();
-      }
-    }
-    window.addEventListener("touchend", endTouch, { passive: true });
-    window.addEventListener("touchcancel", endTouch, { passive: true });
-  }
-
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (e) {
     if (switching) return;
     var path = location.pathname;
     if (path.indexOf("/en/") === 0 || path.indexOf("/ar/") === 0) {
@@ -1073,17 +955,20 @@
         morphToLanguage(location.href, false);
         return;
       }
-      navigateWithSkeleton(location.href, false);
+      var restoreY = (e.state && typeof e.state.moyScrollY === "number") ? e.state.moyScrollY : null;
+      navigateWithSkeleton(location.href, false, restoreY);
       return;
     }
     window.location.reload();
   });
 
   /* ---------- Global click tracking + language morph & skeleton handoff triggers ---------- */
-  document.addEventListener("pointerenter", function (e) {
+  function prefetchIfInternal(e) {
     var a = e.target && e.target.closest ? e.target.closest("a") : null;
-    if (a && isInternalPageNav(a) && a.href.indexOf("?") === -1) prefetchLangUrl(a.href);
-  }, true);
+    if (a && isInternalPageNav(a)) prefetchLangUrl(a.href);
+  }
+  document.addEventListener("pointerenter", prefetchIfInternal, true);
+  document.addEventListener("focusin", prefetchIfInternal, true);
 
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
@@ -1102,10 +987,24 @@
     } else if (isInternalPageNav(a)) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
-      navigateWithSkeleton(a.href, true);
+      navigateWithSkeleton(a.href, true, null);
     }
   });
 
-  initRubberBand();
   initPage();
+  // On full-page reload or browser back/forward load with manual scrollRestoration, restore saved scroll.
+  (function () {
+    var navEntry = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    var navType = navEntry ? navEntry.type : "";
+    if ((navType === "reload" || navType === "back_forward") && history.state && typeof history.state.moyScrollY === "number") {
+      var saved = history.state.moyScrollY;
+      doc.classList.add("lang-switching");
+      window.scrollTo(0, saved);
+      requestAnimationFrame(function () {
+        window.scrollTo(0, saved);
+        onScroll();
+        doc.classList.remove("lang-switching");
+      });
+    }
+  })();
 })();
