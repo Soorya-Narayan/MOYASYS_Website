@@ -136,7 +136,10 @@ $moy_address = trim( (string) moy_opt( 'address' ) );
 				</div>
 				<div class="cf-turnstile" data-theme="light"></div>
 				<div class="form-actions">
-					<button class="btn btn-primary btn-square" type="submit"><?php echo esc_html( moy_t( 'submit' ) ); ?></button>
+					<button class="btn btn-primary btn-square btn-progress" type="submit" aria-live="polite">
+						<span class="btn-prog-label"><?php echo esc_html( moy_t( 'submit' ) ); ?></span>
+						<span class="btn-prog-bar" aria-hidden="true"><span class="btn-prog-track"><span class="btn-prog-fill"></span></span><span class="btn-prog-state"></span></span>
+					</button>
 					<p class="form-note"><?php echo esc_html( moy_t( 'form_note' ) ); ?></p>
 				</div>
 				<div class="form-status" role="status" tabindex="-1"></div>

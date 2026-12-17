@@ -190,6 +190,34 @@ async def run(base, user, pw, form):
                     problems.append(f"[{name}] lang-switch AR->EN JSON-LD inLanguage not updated to 'en'")
             await ctx.close()
 
+        # Skeleton handoff + rubber-band overscroll check
+        ctx = await b.new_context(viewport={"width": 1366, "height": 860})
+        await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
+        pg = await ctx.new_page()
+        pg.on("pageerror", lambda e: problems.append(f"ux JS error: {e}"))
+        await pg.goto(base + "/en/", wait_until="networkidle")
+        # Rubber-band past top edge on wheel
+        await pg.mouse.move(600, 400)
+        await pg.mouse.wheel(0, -180)
+        await pg.wait_for_timeout(40)
+        rb_active = await pg.evaluate("() => { const m = document.querySelector('main#main'); return m ? m.style.transform : ''; }")
+        if "translate3d(" not in rb_active or rb_active in ("translate3d(0px, 0px, 0px)", "translate3d(0,0,0)"):
+            problems.append(f"rubber-band: expected elastic translate3d on main#main at top edge, got {rb_active!r}")
+        await pg.wait_for_timeout(700)
+        rb_settled = await pg.evaluate("() => (document.querySelector('main#main')?.style.transform || '')")
+        if rb_settled != "":
+            problems.append(f"rubber-band: transform did not settle cleanly back to empty, got {rb_settled!r}")
+        # Internal navigation skeleton handoff (/en/ -> /en/contact/?type=quote)
+        await pg.click('.header-tools a.btn')
+        await pg.wait_for_selector(".sk-stage", timeout=2000)
+        await pg.wait_for_selector("#inquiry-form", timeout=5000)
+        await pg.wait_for_function("() => !document.querySelector('.sk-stage')", timeout=4000)
+        if await pg.input_value("#f-type") != "quote":
+            problems.append("skeleton handoff: ?type=quote preselect failed after skeleton navigation")
+        if await pg.locator("button.btn-progress .btn-prog-fill").count() != 1:
+            problems.append("submit progress: missing .btn-progress .btn-prog-fill markup")
+        await ctx.close()
+
         if form:
             ctx = await b.new_context(viewport={"width": 1280, "height": 900})
             await ctx.add_init_script("try{localStorage.setItem('moyasys_consent','denied')}catch(e){}")
@@ -208,6 +236,7 @@ async def run(base, user, pw, form):
             await pg.wait_for_timeout(3500)
             await pg.click("button[type=submit]")
             try:
+                await pg.wait_for_selector("button.btn-progress.is-done", timeout=10000)
                 await pg.wait_for_selector(".form-status.ok", timeout=10000)
             except Exception:
                 problems.append(f"form: submit failed: {await pg.text_content('.form-status')!r}")

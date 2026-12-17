@@ -15,7 +15,7 @@ Human setup and deployment: `README.md`. Client editing guide: `docs/CLIENT-EDIT
 
 | Stage | Pages | Status |
 |---|---|---|
-| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.6) |
+| Stage 1 (INR 40,000) | Home + Contact, EN + AR, CMS editing, inquiry form, SEO basics, GA4 | Built (theme v1.0.8) |
 | Stage 2 (INR 32,000) | Up to 8 pages total: About, Services/Solutions, Industries, Projects gallery, Certifications & partners, Downloads (brochure), Contact | Not started |
 
 Not included (paid add-ons; confirm with the user before building): pages beyond 8, product catalog/datasheet library,
@@ -61,7 +61,7 @@ wp-theme/
     inc/default-content.json    initial EN/AR content used by the installer
     assets/css/main.css         all front-end styles (tokens in :root)
     assets/css/admin.css  assets/js/admin.js   admin field UI (side-by-side EN/AR, image picker)
-    assets/js/main.js           slider, menu, reveal, consent + GA4, click-to-load/consent-gated map, Apple/Google map tracking, live language switch (fetch + DOM swap, word animation, FLIP buttons, scroll anchor, head sync, form state kept, reduced-motion respected), form submit
+    assets/js/main.js           slider, menu, reveal, consent + GA4, click-to-load/consent-gated map (with skeleton handoff), Apple/Google map tracking, live language switch (fetch + DOM swap, word animation, FLIP buttons, scroll anchor, head sync, form state kept, reduced-motion respected), internal page skeleton handoff, rubber-band overscroll, form submit (button-to-progress bar morph)
     assets/fonts/  assets/img/  (art/*.svg = illustrations used when no photo)
   tools/check_wp.py             automated test against a running site
   tools/export_content.py       one-time migration from the prototype (don't re-run)

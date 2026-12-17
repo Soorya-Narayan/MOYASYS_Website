@@ -8,7 +8,7 @@ Stage 1 = Home + Contact. Stage 2 = remaining pages of the Essential package (up
 | Folder | What it is |
 |---|---|
 | `wp-theme/moyasys/` | **The website**: a custom WordPress theme. This is what goes live. |
-| `dist/moyasys-theme-1.0.6.zip` | The same theme, zipped, ready for Appearance → Themes → Add New → Upload. |
+| `dist/moyasys-theme-1.0.8.zip` | The same theme, zipped, ready for Appearance → Themes → Add New → Upload. |
 | `wp-theme/tools/check_wp.py` | Automated test (pages, both languages, mobile, form, admin editing). |
 | `docs/CLIENT-EDITING-GUIDE.md` | How MOYASYS edits their website (hand over at launch). |
 | `static-prototype/` | The approved HTML prototype (design reference only, not deployed). |
@@ -24,7 +24,7 @@ Stage 1 = Home + Contact. Stage 2 = remaining pages of the Essential package (up
 
 1. Install WordPress on the hosting (most hosts have a one-click installer). Use a strong admin password and
    an admin email on the client's domain. Language: English (the theme handles Arabic itself).
-2. **Appearance → Themes → Add New → Upload Theme** → choose `dist/moyasys-theme-1.0.6.zip` → Activate.
+2. **Appearance → Themes → Add New → Upload Theme** → choose `dist/moyasys-theme-1.0.8.zip` → Activate.
 3. **Appearance → Moyasys setup** → *Install default content*. This creates Home, Contact, 6 Solutions,
    6 Industries and fills all English + Arabic text.
 4. **Settings → Moyasys**: real phone, WhatsApp, email, address, hours, map; inquiry recipients;

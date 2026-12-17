@@ -57,7 +57,7 @@
     en: {
       required: "This field is required.", email: "Please enter a valid email address.",
       phone: "Please enter a valid phone number, including country code.", consent: "Please agree so we can reply to you.",
-      captcha: "Please complete the security check.", sending: "Sending…",
+      captcha: "Please complete the security check.", sending: "Sending…", sent: "Sent ✓", errBtn: "Failed",
       ok: "Thank you. Your inquiry has been received and our engineering team will contact you within one business day.",
       fail: "Sorry, something went wrong. Please try again, or contact us on WhatsApp.",
       preview: "Preview mode: the form works once the site is on the live server. Your entry was not sent."
@@ -65,7 +65,7 @@
     ar: {
       required: "هذا الحقل مطلوب.", email: "يرجى إدخال بريد إلكتروني صحيح.",
       phone: "يرجى إدخال رقم هاتف صحيح مع رمز الدولة.", consent: "يرجى الموافقة حتى نتمكن من الرد عليك.",
-      captcha: "يرجى إكمال التحقق الأمني.", sending: "جارٍ الإرسال…",
+      captcha: "يرجى إكمال التحقق الأمني.", sending: "جارٍ الإرسال…", sent: "تم الإرسال ✓", errBtn: "تعذّر الإرسال",
       ok: "شكرًا لك. تم استلام استفسارك، وسيتواصل معك فريقنا الهندسي خلال يوم عمل واحد.",
       fail: "عذرًا، حدث خطأ. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.",
       preview: "وضع المعاينة: يعمل النموذج بعد رفع الموقع على الخادم. لم يتم إرسال بياناتك."
@@ -182,15 +182,20 @@
       reveals.forEach(function (el) { el.classList.add("in"); });
     }
 
-    /* Map: click-to-load by default; auto-load only after consent is granted */
+    /* Map: click-to-load by default; auto-load only after consent is granted (with skeleton handoff) */
     function mountMap(btn, fireTrack) {
       if (!btn || !btn.parentNode) return;
+      var box = btn.closest(".map-box");
+      if (box) box.classList.add("is-loading");
       var f = document.createElement("iframe");
       f.src = "https://www.google.com/maps?q=" + encodeURIComponent(btn.getAttribute("data-map")) + "&output=embed&hl=" + (isAr() ? "ar" : "en");
       f.title = btn.getAttribute("data-title") || "Map";
       f.loading = "lazy";
       f.referrerPolicy = "no-referrer-when-downgrade";
       f.setAttribute("allowfullscreen", "");
+      var finishLoad = function () { if (box) box.classList.remove("is-loading"); };
+      f.addEventListener("load", finishLoad, { once: true });
+      setTimeout(finishLoad, 2500);
       btn.replaceWith(f);
       if (fireTrack) track("map_open");
     }
@@ -293,7 +298,18 @@
 
     var status = form.querySelector(".form-status");
     var btn = form.querySelector('button[type="submit"]');
-    var btnLabel = btn.innerHTML;
+    var progFill = btn.querySelector(".btn-prog-fill");
+    var progState = btn.querySelector(".btn-prog-state");
+    var progTimer = null, resetTimer = null;
+    function setProgress(pct, label) {
+      if (progFill) progFill.style.setProperty("--p", String(pct / 100));
+      if (progState) progState.textContent = label;
+    }
+    function clearProgTimers() {
+      if (progTimer) { clearInterval(progTimer); progTimer = null; }
+      if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+    }
+    cleanups.push(clearProgTimers);
     function showStatus(kind, msg) { status.className = "form-status " + kind; status.textContent = msg; status.focus(); }
 
     form.addEventListener("submit", function (e) {
@@ -301,27 +317,65 @@
       status.className = "form-status";
       if (!validate()) return;
       if (location.protocol === "file:") { showStatus("fail", T.preview); return; }
+      clearProgTimers();
       form.querySelector('[name="ts"]').value = elapsedMs();
-      btn.disabled = true; btn.textContent = T.sending;
+      btn.disabled = true;
+      btn.classList.remove("is-done", "is-error");
+      btn.classList.add("is-loading");
+      var pct = 14;
+      setProgress(pct, T.sending + " " + pct + "%");
+      progTimer = setInterval(function () {
+        if (pct < 86) {
+          pct = Math.min(86, pct + Math.max(2, Math.round((88 - pct) * 0.22)));
+          setProgress(pct, T.sending + " " + pct + "%");
+        }
+      }, 90);
       fetch(form.action, { method: "POST", body: new FormData(form), headers: { "Accept": "application/json" } })
         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
         .then(function (res) {
+          clearProgTimers();
           if (res && res.ok) {
+            setProgress(100, T.sent);
+            btn.classList.remove("is-loading");
+            btn.classList.add("is-done");
             showStatus("ok", T.ok);
             track("generate_lead", { form: "inquiry", inquiry_type: typeSel ? typeSel.value : "" });
             form.reset();
             formLoadedAt = (window.performance && performance.now) ? performance.now() : Date.now();
+            resetTimer = setTimeout(function () {
+              btn.classList.remove("is-done");
+              setProgress(0, "");
+              btn.disabled = false;
+            }, 1500);
           } else {
+            setProgress(100, T.errBtn);
+            btn.classList.remove("is-loading");
+            btn.classList.add("is-error");
             if (res && res.field) {
               var f = form.querySelector('[name="' + res.field + '"]');
               if (f) setErr(f, res.field === "captcha" ? T.captcha : (T[res.code] || T.required));
             }
             showStatus("fail", res && res.code === "captcha" ? T.captcha : T.fail);
+            resetTimer = setTimeout(function () {
+              btn.classList.remove("is-error");
+              setProgress(0, "");
+              btn.disabled = false;
+            }, 900);
           }
           if (window.turnstile) try { window.turnstile.reset(); } catch (x) {}
         })
-        .catch(function () { showStatus("fail", T.fail); })
-        .then(function () { btn.disabled = false; btn.innerHTML = btnLabel; });
+        .catch(function () {
+          clearProgTimers();
+          setProgress(100, T.errBtn);
+          btn.classList.remove("is-loading");
+          btn.classList.add("is-error");
+          showStatus("fail", T.fail);
+          resetTimer = setTimeout(function () {
+            btn.classList.remove("is-error");
+            setProgress(0, "");
+            btn.disabled = false;
+          }, 900);
+        });
     });
   }
 
@@ -702,6 +756,314 @@
     });
   }
 
+  /* ---------- Internal page navigation skeleton handoff ---------- */
+  function isInternalPageNav(a) {
+    if (!a || a.classList.contains("lang-switch") || a.target) return false;
+    var href = a.getAttribute("href") || "";
+    if (!href || href.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(href)) return false;
+    var u;
+    try { u = new URL(a.href, location.href); } catch (e) { return false; }
+    if (u.origin !== location.origin) return false;
+    var curPrefix = isAr() ? "/ar/" : "/en/";
+    if (u.pathname.indexOf(curPrefix) !== 0) return false;
+    if (u.pathname.indexOf("/wp-") !== -1) return false;
+    if (u.pathname === location.pathname && u.search === location.search) return false;
+    return true;
+  }
+
+  function buildSkeletonMarkup(isContact) {
+    if (isContact) {
+      return '<div class="sk-hero"><div class="container">' +
+        '<div class="sk-b" style="width:130px;height:14px;margin-bottom:18px"></div>' +
+        '<div class="sk-b" style="width:min(320px,70%);height:48px;margin-bottom:16px"></div>' +
+        '<div class="sk-b" style="width:min(480px,90%);height:18px"></div>' +
+      '</div></div><div class="sk-body"><div class="container sk-grid-2">' +
+        '<div style="display:grid;gap:14px;align-content:start">' +
+          '<div class="sk-b" style="width:110px;height:14px"></div>' +
+          '<div class="sk-b" style="width:72%;height:32px"></div>' +
+          '<div class="sk-b" style="width:94%;height:16px"></div>' +
+          '<div class="sk-b" style="width:82%;height:16px;margin-bottom:12px"></div>' +
+          '<div class="sk-b" style="width:100%;aspect-ratio:4/3;border-radius:10px"></div>' +
+        '</div>' +
+        '<div class="sk-card">' +
+          '<div class="sk-b" style="width:45%;height:26px"></div>' +
+          '<div class="sk-b" style="width:78%;height:15px"></div>' +
+          '<div class="sk-b" style="width:100%;height:46px"></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="sk-b" style="height:46px"></div><div class="sk-b" style="height:46px"></div></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="sk-b" style="height:46px"></div><div class="sk-b" style="height:46px"></div></div>' +
+          '<div class="sk-b" style="width:100%;height:110px"></div>' +
+          '<div class="sk-b" style="width:180px;height:48px"></div>' +
+        '</div>' +
+      '</div></div>';
+    }
+    return '<div class="sk-hero" style="padding:110px 0 120px"><div class="container">' +
+      '<div class="sk-b" style="width:160px;height:14px;margin-bottom:18px"></div>' +
+      '<div class="sk-b" style="width:min(680px,92%);height:54px;margin-bottom:14px"></div>' +
+      '<div class="sk-b" style="width:min(520px,78%);height:54px;margin-bottom:24px"></div>' +
+      '<div class="sk-b" style="width:min(560px,88%);height:18px"></div>' +
+      '<div class="sk-row"><div class="sk-b sk-pill" style="width:180px;height:50px"></div><div class="sk-b sk-pill" style="width:156px;height:50px"></div></div>' +
+    '</div></div><div class="sk-body"><div class="container">' +
+      '<div class="sk-b" style="width:120px;height:14px;margin-bottom:12px"></div>' +
+      '<div class="sk-b" style="width:min(440px,80%);height:32px;margin-bottom:16px"></div>' +
+      '<div class="sk-grid-3">' +
+        '<div class="sk-card"><div class="sk-b" style="aspect-ratio:16/9"></div><div class="sk-b" style="width:70%;height:22px"></div><div class="sk-b" style="width:100%;height:14px"></div><div class="sk-b" style="width:85%;height:14px"></div></div>' +
+        '<div class="sk-card"><div class="sk-b" style="aspect-ratio:16/9"></div><div class="sk-b" style="width:65%;height:22px"></div><div class="sk-b" style="width:100%;height:14px"></div><div class="sk-b" style="width:80%;height:14px"></div></div>' +
+        '<div class="sk-card"><div class="sk-b" style="aspect-ratio:16/9"></div><div class="sk-b" style="width:74%;height:22px"></div><div class="sk-b" style="width:100%;height:14px"></div><div class="sk-b" style="width:82%;height:14px"></div></div>' +
+      '</div>' +
+    '</div></div>';
+  }
+
+  function navigateWithSkeleton(href, pushHistory) {
+    if (switching) return;
+    if (prefersReduced() || document.querySelector(".cf-turnstile[data-sitekey]")) {
+      window.location.href = href;
+      return;
+    }
+    switching = true;
+    var u;
+    try { u = new URL(href, location.href); } catch (e) { window.location.href = href; return; }
+    var isContact = u.pathname.indexOf("/contact") !== -1;
+
+    var stage = document.createElement("div");
+    stage.className = "sk-stage";
+    stage.setAttribute("aria-hidden", "true");
+    stage.innerHTML = buildSkeletonMarkup(isContact);
+    document.body.appendChild(stage);
+    requestAnimationFrame(function () { stage.classList.add("show"); });
+
+    var fetchUrl = u.pathname + u.search;
+    var cacheKey = u.origin + u.pathname;
+    var htmlPromise = (!u.search && langCache[cacheKey]) ? langCache[cacheKey] : fetch(fetchUrl, { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .catch(function () { return null; });
+    if (!u.search) langCache[cacheKey] = htmlPromise;
+
+    var minHold = new Promise(function (resolve) { setTimeout(resolve, 240); });
+
+    Promise.all([htmlPromise, minHold]).then(function (results) {
+      var rawHtml = results[0];
+      if (!rawHtml) { window.location.href = href; return; }
+      var parsed = new DOMParser().parseFromString(rawHtml, "text/html");
+      var newMain = parsed.querySelector("main#main");
+      var newHeader = parsed.querySelector("header.site-header");
+      var newFooter = parsed.querySelector("footer.site-footer");
+      if (!newMain || !newHeader || !newFooter) { window.location.href = href; return; }
+
+      document.body.className = parsed.body.className;
+      syncHead(parsed);
+      document.querySelector("header.site-header").replaceWith(document.importNode(newHeader, true));
+      document.querySelector("main#main").replaceWith(document.importNode(newMain, true));
+      document.querySelector("footer.site-footer").replaceWith(document.importNode(newFooter, true));
+      [".to-top", ".wa-float", ".consent-bar"].forEach(function (sel) {
+        var curEl = document.querySelector(sel);
+        var newEl = parsed.querySelector(sel);
+        if (curEl && newEl) curEl.replaceWith(document.importNode(newEl, true));
+      });
+
+      if (pushHistory && window.history && history.pushState) {
+        history.pushState({ moyPage: href }, "", u.pathname + u.search + u.hash);
+      }
+
+      doc.classList.add("lang-switching");
+      if (u.hash && document.querySelector(u.hash)) {
+        document.querySelector(u.hash).scrollIntoView({ behavior: "auto" });
+      } else {
+        window.scrollTo(0, 0);
+      }
+      initPage({ morphed: true });
+      doc.classList.remove("lang-switching");
+
+      track("page_view", {
+        page_title: document.title,
+        page_location: window.location.href,
+        page_path: window.location.pathname + window.location.search
+      });
+
+      doc.classList.add("sk-ready");
+      requestAnimationFrame(function () {
+        stage.classList.add("handoff");
+        setTimeout(function () {
+          if (stage.parentNode) stage.parentNode.removeChild(stage);
+          doc.classList.remove("sk-ready");
+          switching = false;
+        }, 320);
+      });
+    }).catch(function () {
+      window.location.href = href;
+    });
+  }
+
+  /* ---------- Universal rubber-band overscroll past top/bottom edges ---------- */
+  function initRubberBand() {
+    var pull = 0, vel = 0, pendingDelta = 0, rafId = 0, touchY = null, touching = false;
+    var nativeBounceUntil = 0, lastMidScrollAt = 0, lastInputAt = 0;
+    var MAX_PULL = 68;
+
+    function targets() {
+      var list = [];
+      var m = document.querySelector("main#main");
+      var f = document.querySelector("footer.site-footer");
+      if (m) list.push(m);
+      if (f) list.push(f);
+      return list;
+    }
+
+    function maxScrollY() {
+      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
+    function damp(raw) {
+      var a = Math.abs(raw);
+      return (1 - 1 / (a / MAX_PULL + 1)) * MAX_PULL * (raw < 0 ? -1 : 1);
+    }
+
+    function clearTransform() {
+      pull = 0; vel = 0; pendingDelta = 0;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      targets().forEach(function (el) {
+        el.classList.remove("rb-active", "rb-snap");
+        el.style.transform = "";
+      });
+    }
+
+    function applyTransform(px) {
+      targets().forEach(function (el) {
+        el.classList.remove("rb-snap");
+        el.classList.add("rb-active");
+        el.style.transform = "translate3d(0," + px.toFixed(1) + "px,0)";
+      });
+    }
+
+    function step() {
+      rafId = 0;
+      var y = window.scrollY;
+      var max = maxScrollY();
+      // If the browser is natively rubber-banding (macOS Safari / iOS / macOS trackpad), yield immediately.
+      if (y < -0.5 || y > max + 0.5) {
+        nativeBounceUntil = Date.now() + 900;
+        clearTransform();
+        return;
+      }
+      if (Date.now() < nativeBounceUntil) {
+        clearTransform();
+        return;
+      }
+
+      if (pendingDelta !== 0) {
+        var next = pull + pendingDelta;
+        pendingDelta = 0;
+        if ((pull > 0 && next <= 0) || (pull < 0 && next >= 0)) {
+          clearTransform();
+          return;
+        }
+        pull = Math.max(-MAX_PULL * 4, Math.min(MAX_PULL * 4, next));
+        vel = 0;
+        applyTransform(damp(pull));
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      // While finger is held down in touch overscroll, hold current damped stretch.
+      if (touching) {
+        if (Math.abs(pull) > 0.2) applyTransform(damp(pull));
+        return;
+      }
+
+      // Immediately begin smooth critically-damped spring return once input pauses (~32ms).
+      if (Date.now() - lastInputAt < 32) {
+        rafId = requestAnimationFrame(step);
+        return;
+      }
+
+      var force = -pull * 0.22;
+      vel = (vel + force) * 0.68;
+      pull += vel;
+      var disp = damp(pull);
+      if (Math.abs(disp) < 0.4 && Math.abs(vel) < 0.4) {
+        clearTransform();
+        return;
+      }
+      applyTransform(disp);
+      rafId = requestAnimationFrame(step);
+    }
+
+    function schedule() {
+      if (!rafId) rafId = requestAnimationFrame(step);
+    }
+
+    // Track native overscroll and mid-page scrolling so trailing inertia never triggers a late bounce.
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY;
+      var max = maxScrollY();
+      if (y < -0.5 || y > max + 0.5) {
+        nativeBounceUntil = Date.now() + 900;
+        if (pull !== 0 || pendingDelta !== 0) clearTransform();
+      } else if (y > 2 && y < max - 2) {
+        lastMidScrollAt = Date.now();
+        if (pull !== 0 || pendingDelta !== 0) clearTransform();
+      }
+    }, { passive: true });
+
+    window.addEventListener("wheel", function (e) {
+      if (switching || prefersReduced() || !e.deltaY) return;
+      if (e.target && e.target.closest && e.target.closest("textarea")) return;
+      var now = Date.now();
+      if (now < nativeBounceUntil) return;
+      var y = window.scrollY;
+      var max = maxScrollY();
+      if (y < -0.5 || y > max + 0.5) {
+        nativeBounceUntil = now + 900;
+        clearTransform();
+        return;
+      }
+      var atTop = y <= 0 && e.deltaY < 0;
+      var atBottom = y >= max - 1 && e.deltaY > 0;
+      if (!atTop && !atBottom && pull === 0) return;
+      // Ignore small trailing momentum ticks right after arriving from mid-page scroll.
+      if (pull === 0 && (now - lastMidScrollAt) < 180 && Math.abs(e.deltaY) < 24) return;
+      pendingDelta += -e.deltaY * 0.45;
+      lastInputAt = now;
+      schedule();
+    }, { passive: true });
+
+    window.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 1) { touchY = e.touches[0].clientY; touching = true; }
+    }, { passive: true });
+
+    window.addEventListener("touchmove", function (e) {
+      if (switching || prefersReduced() || touchY === null || e.touches.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest("textarea")) return;
+      var curY = e.touches[0].clientY;
+      var dy = curY - touchY;
+      touchY = curY;
+      var now = Date.now();
+      if (now < nativeBounceUntil) return;
+      var y = window.scrollY;
+      var max = maxScrollY();
+      if (y < -0.5 || y > max + 0.5) {
+        nativeBounceUntil = now + 900;
+        clearTransform();
+        return;
+      }
+      if ((y <= 0 && dy > 0) || (y >= max - 1 && dy < 0) || pull !== 0) {
+        pendingDelta += dy * 0.6;
+        lastInputAt = now;
+        schedule();
+      }
+    }, { passive: true });
+
+    function endTouch() {
+      touchY = null;
+      touching = false;
+      if (pull !== 0 || pendingDelta !== 0) {
+        lastInputAt = 0;
+        schedule();
+      }
+    }
+    window.addEventListener("touchend", endTouch, { passive: true });
+    window.addEventListener("touchcancel", endTouch, { passive: true });
+  }
+
   window.addEventListener("popstate", function () {
     if (switching) return;
     var path = location.pathname;
@@ -711,11 +1073,18 @@
         morphToLanguage(location.href, false);
         return;
       }
+      navigateWithSkeleton(location.href, false);
+      return;
     }
     window.location.reload();
   });
 
-  /* ---------- Global click tracking + language morph trigger ---------- */
+  /* ---------- Global click tracking + language morph & skeleton handoff triggers ---------- */
+  document.addEventListener("pointerenter", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a") : null;
+    if (a && isInternalPageNav(a) && a.href.indexOf("?") === -1) prefetchLangUrl(a.href);
+  }, true);
+
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return;
     var h = a.getAttribute("href") || "";
@@ -730,8 +1099,13 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || a.target) return;
       e.preventDefault();
       morphToLanguage(a.href + (location.hash || ""), true);
+    } else if (isInternalPageNav(a)) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      navigateWithSkeleton(a.href, true);
     }
   });
 
+  initRubberBand();
   initPage();
 })();
