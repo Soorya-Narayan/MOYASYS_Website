@@ -144,6 +144,8 @@ add_action(
 		}
 		$pref = moy_preferred_lang();
 		if ( is_front_page() || is_home() ) {
+			nocache_headers();
+			header( 'Cache-Control: private, no-store, max-age=0' );
 			header( 'Vary: Cookie, Accept-Language' );
 			wp_safe_redirect( home_url( '/' . $pref . '/' ), 302 );
 			exit;
