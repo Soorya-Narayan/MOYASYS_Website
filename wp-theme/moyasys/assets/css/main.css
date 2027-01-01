@@ -123,9 +123,10 @@ html[lang="ar"] .slide :is(h1,h2){letter-spacing:0;line-height:1.3}
 .hero-actions{display:flex;gap:16px;flex-wrap:wrap}
 .slider-controls{position:absolute;bottom:36px;inset-inline:0;z-index:3}
 .slider-controls .container{display:flex;align-items:center;gap:18px}
-.slider-dots{display:flex;gap:10px}
-.slider-dots button{width:10px;height:10px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.4);cursor:pointer;transition:.25s}
-.slider-dots button[aria-current="true"]{background:#fff;width:30px;border-radius:6px}
+.slider-dots{display:flex;align-items:center;gap:0;margin-inline:-7px}
+.slider-dots button{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;padding:7px;border:0;background:transparent;cursor:pointer}
+.slider-dots button::after{content:"";display:block;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.4);transition:.25s}
+.slider-dots button[aria-current="true"]::after{background:#fff;width:30px;border-radius:6px}
 .slider-arrows{display:flex;gap:8px;margin-inline-start:12px}
 .slider-arrow{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s}
 .slider-arrow:hover{background:rgba(255,255,255,.14)}
@@ -381,5 +382,12 @@ html[dir="rtl"] .sk-b,html[dir="rtl"] .sk-hero .sk-b{animation-name:skSweepRtl}
 .prose h3{font-size:22px;margin-top:1.4em}
 .prose img{height:auto;border-radius:var(--radius)}
 .prose ul,.prose ol{padding-inline-start:1.4em}
+.prose .wp-block-table{margin:1.5em 0;max-width:100%;overflow-x:auto}
+.prose table{width:100%;border-collapse:collapse;margin:1.5em 0;font-size:15px}
+.prose .wp-block-table table{margin:0}
+.prose th,.prose td{border:1px solid var(--line-2);padding:10px 14px;text-align:start;vertical-align:top}
+.prose thead th,.prose th{background:var(--tint);color:var(--ink);font-weight:600}
+html[lang="ar"] .prose th{font-weight:700}
+@media (max-width:640px){.prose table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
 .admin-bar .site-header{top:32px}
 @media (max-width:782px){.admin-bar .site-header{top:46px}}

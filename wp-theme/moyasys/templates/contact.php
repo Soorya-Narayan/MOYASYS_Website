@@ -131,7 +131,7 @@ $moy_address = trim( (string) moy_opt( 'address' ) );
 				<div class="consent">
 					<input id="f-consent" name="consent" type="checkbox" value="1" required>
 					<div><label for="f-consent"><?php echo esc_html( moy_t( 'consent' ) ); ?></label>
-						<details><summary><?php echo esc_html( moy_t( 'privacy_link' ) ); ?></summary><p style="margin:6px 0 0"><?php echo esc_html( moy_t( 'privacy_text' ) ); ?></p></details>
+						<details><summary><?php echo esc_html( moy_t( 'privacy_link' ) ); ?></summary><p style="margin:6px 0 0"><?php echo esc_html( moy_t( 'privacy_text' ) ); ?> <a href="<?php echo esc_url( moy_url( 'privacy-policy/' ) ); ?>"><?php echo esc_html( moy_t( 'privacy_read_full' ) ); ?></a></p></details>
 						<div class="err" role="alert"></div></div>
 				</div>
 				<div class="cf-turnstile" data-theme="light"></div>
